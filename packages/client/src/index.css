@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-bg: #0b0f17;
+    --color-surface: #141b26;
+    --color-surface-hover: #1c2636;
+    --color-border: #243042;
+    --color-text: #f8fafc;
+    --color-text-muted: #94a3b8;
+    --color-primary: #10b981;
+    --color-primary-hover: #059669;
+    --color-felt: #0c331f;
+    --color-felt-dark: #061c10;
+  }
+
+  html, body, #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    touch-action: manipulation;
+  }
+}
+
+@layer utilities {
+  /* Scrollbar */
+  .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: #161b22; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+  /* Hand Container */
+  #hand-container {
+    padding-top: 10px;
+  }
+
+  .hand-card-wrapper {
+    transition: transform 0.2s ease, opacity 0.2s ease;
+    will-change: transform;
+    z-index: 1;
+  }
+
+  /* Authentic Table Dealer Physics: Cut, Riffle, Interlace */
+  @keyframes deckCutLeft {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    25% { transform: translate(calc(-50% - 48px), -50%) rotate(-6deg); }
+    50% { transform: translate(calc(-50% - 48px), calc(-50% - 15px)) rotate(-4deg); }
+    75% { transform: translate(calc(-50% - 12px), -50%) rotate(-1deg); }
+    100% { transform: translate(-50%, -50%) rotate(0deg); }
+  }
+
+  @keyframes deckCutRight {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    25% { transform: translate(calc(-50% + 48px), -50%) rotate(6deg); }
+    50% { transform: translate(calc(-50% + 48px), calc(-50% + 15px)) rotate(4deg); }
+    75% { transform: translate(calc(-50% + 12px), -50%) rotate(1deg); }
+    100% { transform: translate(-50%, -50%) rotate(0deg); }
+  }
+
+  .animate-deck-left {
+    animation: deckCutLeft 1.2s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+  }
+
+  .animate-deck-right {
+    animation: deckCutRight 1.2s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+  }
+}
