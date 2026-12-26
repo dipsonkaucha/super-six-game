@@ -3,15 +3,32 @@
   "short_name": "Super6",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
-  "description": "Real-time multiplayer card game",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "description": "Real-time multiplayer shedding card game - 2-6 players",
   "orientation": "landscape",
   "icons": [
     {
-      "src": "/vite.svg",
+      "src": "/icon-192.svg",
       "sizes": "192x192",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["games", "entertainment"],
+  "shortcuts": [
+    {
+      "name": "Quick Play",
+      "short_name": "Play",
+      "description": "Start a quick game",
+      "url": "/?mode=quick",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

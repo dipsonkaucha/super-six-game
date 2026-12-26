@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createGame, makePlay, skipTurn, startNewRound, startNewGame } from '../game';
+import { createGame, makePlay, skipTurn, startNewRound, startNewGame } from '../game.js';
 import { Card, RANK_INDEX, RankName, Suit, PlayerInit } from '@super6/shared';
 
 function card(rank: string, suit: string = 'spades', id?: string): Card {
@@ -20,13 +20,13 @@ describe('game', () => {
 
   describe('createGame', () => {
     it('validates player count and deck count', () => {
-      expect(() => createGame([], { numDecks: 2, turnTimerSeconds: null })).toThrow();
-      expect(() => createGame(players, { numDecks: 1 as never, turnTimerSeconds: null })).toThrow();
+      expect(() => createGame([], { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' })).toThrow();
+      expect(() => createGame(players, { numDecks: 1 as never, turnTimerSeconds: null, gameMode: 'standard' })).toThrow();
     });
 
     it('deals correct total cards for various deck counts', () => {
       for (const numDecks of [2, 3, 4] as const) {
-        const state = createGame(players, { numDecks, turnTimerSeconds: null }, makeRng(1));
+        const state = createGame(players, { numDecks, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(1));
         const total = state.players.reduce((s, p) => s + p.hand.length, 0);
         expect(total).toBe(52 * numDecks);
       }
@@ -35,7 +35,7 @@ describe('game', () => {
 
   describe('makePlay', () => {
     it('valid play updates state and removes cards from hand', () => {
-      const state = createGame(players, { numDecks: 2, turnTimerSeconds: null }, makeRng(10));
+      const state = createGame(players, { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(10));
       const cur = state.players[state.currentPlayerIndex];
       const c = cur.hand[0];
       const res = makePlay(state, cur.id, [c.id]);
@@ -45,7 +45,7 @@ describe('game', () => {
     });
 
     it('rejects empty cards, wrong turn, cards not in hand', () => {
-      const state = createGame(players, { numDecks: 2, turnTimerSeconds: null }, makeRng(10));
+      const state = createGame(players, { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(10));
       const cur = state.players[state.currentPlayerIndex];
       expect(() => makePlay(state, cur.id, [])).toThrow();
       // Wrong player
@@ -58,12 +58,12 @@ describe('game', () => {
 
   describe('skipTurn', () => {
     it('throws when leading (lastPlay === null)', () => {
-      const state = createGame(players, { numDecks: 2, turnTimerSeconds: null }, makeRng(10));
+      const state = createGame(players, { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(10));
       expect(() => skipTurn(state, state.players[state.currentPlayerIndex].id)).toThrow('Cannot skip when leading');
     });
 
     it('works when following', () => {
-      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null }, makeRng(10));
+      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(10));
       const cur = state.players[state.currentPlayerIndex];
       state = makePlay(state, cur.id, [cur.hand[0].id]).state;
       // Now the next player can skip
@@ -75,7 +75,7 @@ describe('game', () => {
 
   describe('Turn flow', () => {
     it('round ends when all other active players skip since last play', () => {
-      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null }, makeRng(20));
+      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(20));
       const leader = state.players[state.currentPlayerIndex];
       state = makePlay(state, leader.id, [leader.hand[0].id]).state;
 
@@ -91,7 +91,7 @@ describe('game', () => {
     });
 
     it('last player to play leads next round', () => {
-      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null }, makeRng(30));
+      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(30));
       const leaderIdx = state.currentPlayerIndex;
       const leader = state.players[leaderIdx];
       state = makePlay(state, leader.id, [leader.hand[0].id]).state;
@@ -107,7 +107,7 @@ describe('game', () => {
     });
 
     it('when last player goes out, lead passes to next active clockwise', () => {
-      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null }, makeRng(40));
+      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(40));
       // Give current player just 1 card
       const curIdx = state.currentPlayerIndex;
       state.players[curIdx].hand = [state.players[curIdx].hand[0]];
@@ -126,7 +126,7 @@ describe('game', () => {
     });
 
     it('out players are skipped; game ends when 1 player remains', () => {
-      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null }, makeRng(50));
+      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(50));
       // Give each player 1 card of ascending rank so plays are deterministic
       state.players[0].hand = [card('3', 'spades', 'x0')];
       state.players[1].hand = [card('4', 'spades', 'x1')];
@@ -160,7 +160,7 @@ describe('game', () => {
 
   describe('startNewRound', () => {
     it('clears table, increments round, sets leader', () => {
-      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null }, makeRng(60));
+      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(60));
       const leaderIdx = state.currentPlayerIndex;
       const leader = state.players[leaderIdx];
       state = makePlay(state, leader.id, [leader.hand[0].id]).state;
@@ -177,7 +177,7 @@ describe('game', () => {
 
   describe('startNewGame', () => {
     it('loser is dealer, next player clockwise leads, all re-dealt', () => {
-      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null }, makeRng(70));
+      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(70));
       state.phase = 'game_over';
       state.loserId = 'p2'; // p2 index=1
 

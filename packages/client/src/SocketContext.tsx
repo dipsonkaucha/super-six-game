@@ -3,7 +3,10 @@ import { io, Socket } from 'socket.io-client';
 import type { RoomStatePayload, MaskedGameState, GameEvent } from '@super6/shared';
 
 const URL = window.location.origin;
-export const socket: Socket = io(URL, { autoConnect: false });
+export const socket: Socket = io(URL, {
+  autoConnect: false,
+  path: '/socket.io',
+})
 
 interface SocketContextState {
   socket: Socket;

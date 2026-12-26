@@ -1,7 +1,7 @@
 import type { Card, ValidPlay, GameState, GameResult, GameEvent, PlayerInit, PlayerState, GameConfig, RoundPlay } from '@super6/shared';
 import { LEADER_AFTER_LOSER_CLOCKWISE } from '@super6/shared';
-import { createDeck, shuffleDeck, dealCards } from './deck';
-import { validatePlay, canBeat, findValidPlays, describePlay } from './validation';
+import { createDeck, shuffleDeck, dealCards } from './deck.js';
+import { validatePlay, canBeat, findValidPlays, describePlay } from './validation.js';
 
 // ── Helpers ──────────────────────────────────────────────────────────
 
@@ -77,8 +77,10 @@ export function createGame(players: PlayerInit[], config: GameConfig, rng: () =>
   if (players.length < 2 || players.length > 6) throw new Error(`Need 2-6 players, got ${players.length}`);
   if (![2, 3, 4].includes(config.numDecks)) throw new Error(`Decks must be 2/3/4, got ${config.numDecks}`);
 
-  const deck = shuffleDeck(createDeck(config.numDecks), rng);
-  const leaderIndex = Math.floor(rng() * players.length);
+  let actualRng = rng;
+
+  const deck = shuffleDeck(createDeck(config.numDecks), actualRng);
+  const leaderIndex = Math.floor(actualRng() * players.length);
   const hands = dealCards(deck, players.length, leaderIndex);
 
   const ps: PlayerState[] = players.map((p, i) => ({
@@ -124,7 +126,7 @@ export function makePlay(state: GameState, playerId: string, cardIds: string[]):
   // Commit
   const usedIds = new Set(cardIds);
   cur.hand = cur.hand.filter(c => !usedIds.has(c.id));
-  s.roundPlays.push({ play, playerId } as RoundPlay);
+  s.roundPlays.push({ play, playerId, timestamp: Date.now() });
   s.lastPlay = play;
   s.lastPlayerId = playerId;
   s.skippedSinceLastPlay = [];

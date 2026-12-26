@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createDeck, shuffleDeck, dealCards, sortHand } from '../deck';
+import { createDeck, shuffleDeck, dealCards, sortHand } from '../deck.js';
 import { Card, RANK_INDEX, RankName, Suit } from '@super6/shared';
 
 function card(rank: string, suit: string = 'spades', id?: string): Card {

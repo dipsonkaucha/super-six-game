@@ -3,6 +3,7 @@ import { useSocket } from '../SocketContext';
 import { isSoundEnabled, toggleSound } from '../utils/audio';
 import { Volume2, VolumeX, BookOpen } from 'lucide-react';
 import RulesModal from './RulesModal';
+import GameModeSelector from './GameModeSelector';
 
 export default function Home() {
   const { socket, connected, setPlayerId, setSessionToken } = useSocket();
@@ -20,11 +21,13 @@ export default function Home() {
 
   const handleSoundToggle = () => setSoundOn(toggleSound());
 
+  const [gameMode, setGameMode] = useState<'standard' | 'quick_play'>('standard');
+
   const handleCreate = () => {
     if (!name.trim()) return;
     setLoading(true);
     localStorage.setItem('super6_name', name);
-    socket.emit('create_room', { name }, (res: any) => {
+    socket.emit('create_room', { name, gameMode }, (res: any) => {
       setLoading(false);
       if (res.success) {
         setSessionToken(res.sessionToken);
@@ -52,67 +55,69 @@ export default function Home() {
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-6 w-full max-w-md min-h-0 overflow-y-auto relative">
-      {/* Top right utility bar */}
-      <div className="absolute top-4 right-4 flex items-center gap-1.5">
+      {/* Top right utility bar (positioned next to ThemeToggle) */}
+      <div className="fixed top-4 right-36 z-40 flex items-center gap-2">
         <button
           onClick={() => setShowRules(true)}
-          className="p-2 rounded-md bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] text-[#c9d1d9] hover:text-white transition"
+          className="p-2 rounded-lg bg-[#21262d] border border-[#30363d] text-[#8b949e] hover:text-white hover:bg-[#30363d] transition-all"
           title="Rulebook"
         >
-          <BookOpen size={18} />
+          <BookOpen size={16} />
         </button>
         <button
           onClick={handleSoundToggle}
-          className="p-2 rounded-md bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] text-[#c9d1d9] hover:text-white transition"
+          className="p-2 rounded-lg bg-[#21262d] border border-[#30363d] text-[#8b949e] hover:text-white hover:bg-[#30363d] transition-all"
           title="Sound"
         >
-          {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
+          {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
         </button>
       </div>
 
       <RulesModal open={showRules} onClose={() => setShowRules(false)} />
 
       {/* Header */}
-      <div className="mb-6 text-center">
-        <div className="flex justify-center gap-2.5 mb-2.5 text-2xl select-none">
-          <span className="text-[#38bdf8] drop-shadow-[0_2px_8px_rgba(56,189,248,0.3)]">♠</span>
-          <span className="text-[#f43f5e] drop-shadow-[0_2px_8px_rgba(244,63,94,0.3)]">♥</span>
-          <span className="text-[#38bdf8] drop-shadow-[0_2px_8px_rgba(56,189,248,0.3)]">♣</span>
-          <span className="text-[#f43f5e] drop-shadow-[0_2px_8px_rgba(244,63,94,0.3)]">♦</span>
+      <div className="mb-8 text-center">
+        <div className="flex justify-center gap-3 mb-3 text-3xl select-none">
+          <span className="text-[var(--suit-spade)] drop-shadow-[0_2px_12px_rgba(0,229,255,0.4)] font-bold">S</span>
+          <span className="text-[var(--suit-heart)] drop-shadow-[0_2px_12px_rgba(255,43,85,0.4)] font-bold">6</span>
+          <span className="text-[var(--suit-club)] drop-shadow-[0_2px_12px_rgba(0,229,255,0.4)] font-bold">S</span>
+          <span className="text-[var(--suit-diamond)] drop-shadow-[0_2px_12px_rgba(255,43,85,0.4)] font-bold">6</span>
         </div>
-        <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white uppercase select-none">
-          SUPER <span className="text-[#10b981]">6</span>
+        <h1 className="text-5xl sm:text-6xl font-black tracking-tighter text-white uppercase select-none leading-none">
+          SUPER <span className="text-gradient-cyan">6</span>
         </h1>
-        <p className="text-xs font-semibold tracking-wider uppercase text-[#94a3b8] mt-1.5">Real-Time Multiplayer Card Game</p>
+        <p className="text-xs font-semibold tracking-widest uppercase text-[var(--text-muted)] mt-2">Real-Time Multiplayer Card Game</p>
       </div>
 
       {/* Form Card */}
-      <div className="w-full rounded-2xl bg-[#141b26]/90 border border-[#243042] p-6 space-y-4 shadow-[0_12px_40px_rgba(0,0,0,0.6)] backdrop-blur-md">
+      <div className="w-full panel panel--elevated p-6 space-y-5">
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-[#94a3b8] mb-1.5">Display Name</label>
+          <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">Display Name</label>
           <input
             type="text"
             value={name}
             onChange={e => setName(e.target.value.slice(0, 20))}
-            className="w-full bg-[#0b0f17] border border-[#243042] rounded-xl px-4 py-3 text-sm font-semibold text-white placeholder-[#475569] focus:outline-none focus:border-[#10b981] focus:ring-1 focus:ring-[#10b981] transition"
+            className="input"
             placeholder="Enter your name"
             maxLength={20}
           />
         </div>
 
+        <GameModeSelector selectedMode={gameMode} onModeChange={setGameMode} disabled={loading || !connected} />
+
         <button
           onClick={handleCreate}
           disabled={!name.trim() || !connected || loading}
-          className="w-full py-3 rounded-xl text-sm font-black tracking-wider uppercase text-white bg-[#10b981] hover:bg-[#059669] active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_4px_14px_rgba(16,185,129,0.35)] transition"
+          className="btn btn--primary btn--lg w-full"
         >
           Create Room
         </button>
 
-        <div className="relative flex items-center justify-center my-3">
+        <div className="relative flex items-center justify-center my-2">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-[#243042]" />
+            <div className="w-full border-t border-[var(--border-dim)]" />
           </div>
-          <span className="relative bg-[#141b26] px-3 text-[11px] font-bold text-[#64748b] uppercase tracking-widest">
+          <span className="relative bg-[var(--ink)] px-3 text-[11px] font-bold text-[var(--text-dim)] uppercase tracking-widest">
             or join room
           </span>
         </div>
@@ -122,14 +127,14 @@ export default function Home() {
             type="text"
             value={roomCode}
             onChange={e => setRoomCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 5))}
-            className="w-full bg-[#0b0f17] border border-[#243042] rounded-xl px-4 py-3 text-center text-xl tracking-[0.3em] font-mono font-bold text-[#38bdf8] placeholder-[#475569] uppercase focus:outline-none focus:border-[#38bdf8] focus:ring-1 focus:ring-[#38bdf8] transition"
+            className="input text-center text-xl tracking-[0.3em] font-mono font-bold text-[var(--cyan)] placeholder-[var(--text-dim)] uppercase"
             placeholder="ABCDE"
             maxLength={5}
           />
           <button
             onClick={handleJoin}
             disabled={!name.trim() || roomCode.length !== 5 || !connected || loading}
-            className="w-full mt-2.5 py-3 rounded-xl text-sm font-black tracking-wider uppercase text-white bg-[#1e293b] hover:bg-[#334155] border border-[#334155] active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed transition"
+            className="btn btn--secondary btn--lg w-full mt-3"
           >
             Join Room
           </button>
@@ -137,7 +142,7 @@ export default function Home() {
       </div>
 
       {!connected && (
-        <p className="mt-4 text-xs text-[#8b949e]">Connecting to server...</p>
+        <p className="mt-5 text-xs text-[var(--text-dim)]">Connecting to server...</p>
       )}
     </div>
   );

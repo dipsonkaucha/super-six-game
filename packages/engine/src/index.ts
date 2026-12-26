@@ -1,8 +1,8 @@
 // Core
-export { createDeck, shuffleDeck, dealCards, sortHand } from './deck';
-export { validatePlay, canBeat, findValidPlays, describePlay } from './validation';
-export { createGame, makePlay, skipTurn, startNewRound, startNewGame, getPlayerById, getActivePlayerCount } from './game';
-export { chooseMove } from './bot';
+export { createDeck, shuffleDeck, dealCards, sortHand } from './deck.js';
+export { validatePlay, canBeat, findValidPlays, describePlay } from './validation.js';
+export { createGame, makePlay, skipTurn, startNewRound, startNewGame, getPlayerById, getActivePlayerCount } from './game.js';
+export { chooseMove, createBotMemory, getRandomPersonality, type BotMemory, type BotPersonality } from './bot.js';
 
 // Re-export shared types
 export type {

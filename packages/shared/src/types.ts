@@ -1,4 +1,4 @@
-import type { RankName, Suit } from './constants';
+import type { RankName, Suit } from './constants.js';
 
 export interface Card {
   readonly id: string;
@@ -47,11 +47,15 @@ export interface PlayerState {
 export interface RoundPlay {
   play: ValidPlay;
   playerId: string;
+  timestamp: number;
 }
+
+export type GameMode = 'standard' | 'quick_play';
 
 export interface GameConfig {
   numDecks: number;
   turnTimerSeconds: number | null;
+  gameMode: GameMode;
 }
 
 export interface GameState {

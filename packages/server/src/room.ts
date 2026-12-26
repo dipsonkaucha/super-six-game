@@ -1,9 +1,10 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { Server, Socket } from 'socket.io';
-import { 
+import {
   createGame, makePlay, skipTurn, startNewRound, startNewGame, chooseMove, findValidPlays,
+  createBotMemory, getRandomPersonality,
   type GameState, type GameConfig, type PlayerInit, type BotDifficulty, type GameEvent,
-  type ValidPlay
+  type ValidPlay, type BotMemory, type BotPersonality
 } from '@super6/engine';
 import type { RoomStatePayload, MaskedGameState, MaskedPlayerState } from '@super6/shared';
 
@@ -15,13 +16,15 @@ export interface RoomPlayer {
   isOnline: boolean;
   sessionToken: string;
   socketId?: string;
+  botMemory?: BotMemory;
+  botPersonality?: BotPersonality;
 }
 
 export class Room {
   public code: string;
   public hostId: string;
   public players: RoomPlayer[] = [];
-  public settings: GameConfig = { numDecks: 2, turnTimerSeconds: null };
+  public settings: GameConfig = { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' };
   public gameState: GameState | null = null;
   
   private turnTimer: NodeJS.Timeout | null = null;
@@ -37,8 +40,11 @@ export class Room {
 
   public addPlayer(id: string, name: string, isBot: boolean, socketId?: string, botDifficulty?: BotDifficulty): RoomPlayer {
     const sessionToken = uuidv4();
+    const botMemory = isBot ? createBotMemory() : undefined;
+    const botPersonality = isBot ? getRandomPersonality() : undefined;
     const player: RoomPlayer = {
-      id, name, isBot, botDifficulty, isOnline: !isBot, sessionToken, socketId
+      id, name, isBot, botDifficulty, isOnline: !isBot, sessionToken, socketId,
+      botMemory, botPersonality
     };
     this.players.push(player);
     return player;
@@ -51,6 +57,21 @@ export class Room {
       const nextHuman = this.players.find(p => !p.isBot);
       this.hostId = nextHuman ? nextHuman.id : this.players[0].id;
     }
+  }
+
+  /** Handle player reconnection - update socket, mark online, sync state */
+  public handleReconnect(playerId: string, newSocketId: string) {
+    const player = this.players.find(p => p.id === playerId);
+    if (!player) return false;
+
+    player.socketId = newSocketId;
+    player.isOnline = true;
+    this.broadcastRoomState();
+
+    if (this.gameState) {
+      this.syncGameStateToPlayer(playerId);
+    }
+    return true;
   }
 
   public getPlayerBySession(sessionToken: string): RoomPlayer | undefined {
@@ -76,6 +97,16 @@ export class Room {
 
   public broadcastRoomState() {
     this.io.to(this.code).emit('room_state', this.getRoomStatePayload());
+  }
+
+  public autoFillBots() {
+    const currentCount = this.players.length;
+    const toAdd = 6 - currentCount;
+    for (let i = 0; i < toAdd; i++) {
+      const botCount = this.players.filter(p => p.isBot).length;
+      this.addPlayer(`bot_${uuidv4()}`, `Bot ${botCount + 1}`, true, undefined, 'medium');
+    }
+    this.broadcastRoomState();
   }
 
   public broadcastGameState() {
@@ -120,6 +151,51 @@ export class Room {
       
       this.io.to(player.socketId).emit('game_state', maskedState);
     }
+  }
+
+  /** Sync full game state to a specific player (for reconnection) */
+  public syncGameStateToPlayer(playerId: string) {
+    if (!this.gameState) return;
+    const player = this.players.find(p => p.id === playerId);
+    if (!player || !player.socketId) return;
+
+    // Same masked state as broadcastGameState but for a specific player
+    const maskedPlayers: MaskedPlayerState[] = this.gameState.players.map(p => {
+      const isSelf = p.id === playerId;
+      const base: MaskedPlayerState = {
+        id: p.id,
+        name: p.name,
+        isBot: p.isBot,
+        botDifficulty: p.botDifficulty,
+        isOut: p.isOut,
+        finishPosition: p.finishPosition,
+        seatIndex: p.seatIndex,
+        cardCount: p.hand.length,
+      };
+      if (isSelf) {
+        base.hand = p.hand;
+      }
+      return base;
+    });
+
+    const maskedState: MaskedGameState = {
+      config: this.gameState.config,
+      currentPlayerIndex: this.gameState.currentPlayerIndex,
+      roundPlays: this.gameState.roundPlays,
+      lastPlay: this.gameState.lastPlay,
+      lastPlayerId: this.gameState.lastPlayerId,
+      skippedSinceLastPlay: this.gameState.skippedSinceLastPlay,
+      finishOrder: this.gameState.finishOrder,
+      roundNumber: this.gameState.roundNumber,
+      phase: this.gameState.phase,
+      loserId: this.gameState.loserId,
+      dealerIndex: this.gameState.dealerIndex,
+      leaderIndex: this.gameState.leaderIndex,
+      players: maskedPlayers,
+      timerDeadline: this.timerDeadline,
+    };
+
+    this.io.to(player.socketId).emit('game_state', maskedState);
   }
 
   public broadcastEvents(events: GameEvent[]) {
@@ -245,7 +321,12 @@ export class Room {
           roundPlays: this.gameState.roundPlays,
           roundNumber: this.gameState.roundNumber
         };
-        const move = chooseMove(curPlayer.hand, this.gameState.lastPlay, ctx, roomPlayer.botDifficulty || 'medium');
+        const move = chooseMove(
+          curPlayer.hand, this.gameState.lastPlay, ctx,
+          roomPlayer.botDifficulty || 'medium',
+          roomPlayer.botMemory,
+          roomPlayer.botPersonality
+        );
         
         if (move.action === 'play') {
           this.handlePlay(curPlayer.id, move.cardIds);

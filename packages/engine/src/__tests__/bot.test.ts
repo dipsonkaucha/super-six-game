@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { chooseMove } from '../bot';
-import { createGame, makePlay, skipTurn, startNewRound } from '../game';
+import { chooseMove } from '../bot.js';
+import { createGame, makePlay, skipTurn, startNewRound } from '../game.js';
 import { Card, RANK_INDEX, RankName, Suit, BotContext } from '@super6/shared';
 
 function card(rank: string, suit: string = 'spades', id?: string): Card {
@@ -66,7 +66,7 @@ describe('bot', () => {
             const players = Array.from({length: numPlayers}, (_, i) => ({
               id: `b${i}`, name: `Bot${i}`, isBot: true, botDifficulty: 'medium' as const, seatIndex: i
             }));
-            let state = createGame(players, { numDecks, turnTimerSeconds: null }, rng);
+            let state = createGame(players, { numDecks, turnTimerSeconds: null, gameMode: 'standard' }, rng);
             let moves = 0;
             
             while (state.phase !== 'game_over' && moves < 50000) {

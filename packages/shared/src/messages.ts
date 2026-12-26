@@ -34,10 +34,15 @@ export const KickPlayerSchema = z.object({
 
 // Client -> Server events
 export const ClientEvents = {
-  create_room: z.object({ name: z.string().min(1).max(20) }),
+  create_room: z.object({
+    name: z.string().min(1).max(20),
+    gameMode: z.enum(['standard', 'quick_play']).optional()
+  }),
   join_room: JoinRoomSchema,
   rejoin: RejoinRoomSchema,
-  update_settings: UpdateSettingsSchema,
+  update_settings: UpdateSettingsSchema.extend({
+    gameMode: z.enum(['standard', 'quick_play']).optional()
+  }),
   add_bot: AddBotSchema,
   remove_bot: RemoveBotSchema,
   kick: KickPlayerSchema,
@@ -61,7 +66,7 @@ export type ChatRequest = z.infer<typeof ClientEvents.chat>;
 
 // Types for Server -> Client 
 // We define these manually since they include complex GameState objects from types.ts
-import type { GameState, PlayerState, GameEvent } from './types';
+import type { GameState, PlayerState, GameEvent } from './types.js';
 
 export interface RoomStatePayload {
   roomCode: string;
@@ -76,6 +81,7 @@ export interface RoomStatePayload {
   settings: {
     numDecks: number;
     turnTimerSeconds: number | null;
+    gameMode: 'standard' | 'quick_play';
   };
   hasStarted: boolean;
 }

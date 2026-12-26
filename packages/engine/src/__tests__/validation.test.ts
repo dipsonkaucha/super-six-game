@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validatePlay, canBeat, findValidPlays } from '../validation';
+import { validatePlay, canBeat, findValidPlays } from '../validation.js';
 import { Card, RANK_INDEX, RankName, Suit, ValidPlay } from '@super6/shared';
 
 function card(rank: string, suit: string = 'spades', id?: string): Card {

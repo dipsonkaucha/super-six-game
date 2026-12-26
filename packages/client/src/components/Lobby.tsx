@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useSocket } from '../SocketContext';
-import { ArrowLeft, User, Bot, X } from 'lucide-react';
 
 export default function Lobby() {
   const { socket, roomState, playerId } = useSocket();
@@ -14,6 +13,11 @@ export default function Lobby() {
   const humanCount = roomState.players.filter(p => !p.isBot).length;
   const existingBots = roomState.players.filter(p => p.isBot);
   const maxBotsAllowed = Math.max(0, 6 - humanCount);
+
+  const gameMode = roomState.settings.gameMode || 'standard';
+
+  // Game mode specific behaviors (only Standard and Quick Play now)
+  const isQuickPlay = gameMode === 'quick_play';
 
   // If there are other humans or bots, canStart condition
   const totalPlayersIfStart = isHost && existingBots.length === 0
@@ -54,37 +58,45 @@ export default function Lobby() {
 
   return (
     <div className="flex-1 w-full max-w-xl p-4 flex flex-col min-h-0">
-      <div className="rounded-lg bg-[#161b22] border border-[#30363d] overflow-hidden flex-1 flex flex-col min-h-0 shadow-xl">
-        
+      <div className="panel panel-glow flex flex-col min-h-0">
+
         {/* Header */}
-        <div className="p-4 border-b border-[#30363d] flex items-center justify-between shrink-0 bg-[#0d1117]">
-          <div className="flex items-center gap-2.5">
+        <div className="panel border-b p-4 flex items-center justify-between shrink-0 flex-nowrap">
+          <div className="flex items-center gap-2.5 flex-1 min-w-0">
             <button
               onClick={handleLeave}
-              className="p-1.5 rounded-md hover:bg-[#21262d] text-[#8b949e] hover:text-white transition"
+              className="btn btn-ghost px-2 py-1 rounded-lg shrink-0 text-xs font-medium"
               title="Leave Room"
             >
-              <ArrowLeft size={18} />
+              Leave
             </button>
-            <div>
-              <h2 className="text-base font-semibold text-white leading-tight">Game Lobby</h2>
-              <p className="text-xs text-[#8b949e]">Configure players and rules</p>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-white leading-tight truncate">Game Lobby</h2>
+              <p className="text-xs text-muted truncate">
+                {isQuickPlay ? 'Quick match — no timer, auto-filled' : 'Configure players and rules'}
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 bg-[#161b22] border border-[#30363d] rounded-md px-3 py-1.5">
-            <span className="text-[11px] font-medium text-[#8b949e] uppercase">Room Code</span>
-            <span className="font-mono font-bold text-sm text-[#58a6ff] tracking-widest">{roomState.roomCode}</span>
+          <div className="flex items-center gap-2 panel border border-glass-muted rounded-lg px-3 py-1.5 shrink-0">
+            <span className="text-[11px] font-medium text-muted uppercase">Room Code</span>
+            <span className="font-mono font-bold text-sm text-cyan tracking-widest">{roomState.roomCode}</span>
+            {/* Game Mode Badge */}
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+              isQuickPlay ? 'bg-mint/20 text-mint border-mint/40' : 'bg-cyan/20 text-cyan border-cyan/40'
+            } border`}>
+              {isQuickPlay ? 'Quick' : 'Standard'}
+            </span>
           </div>
         </div>
 
         {/* Content */}
-        <div className="p-4 flex-1 overflow-y-auto space-y-5 custom-scrollbar min-h-0">
-          
+        <div className="panel p-4 flex-1 overflow-y-auto space-y-5 custom-scrollbar min-h-0">
+
           {/* Players List */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[#8b949e] uppercase tracking-wider">
+              <span className="text-xs font-semibold text-muted uppercase tracking-wider">
                 Players ({roomState.players.length}/6)
               </span>
             </div>
@@ -93,27 +105,27 @@ export default function Lobby() {
               {roomState.players.map(p => (
                 <div
                   key={p.id}
-                  className="rounded-md bg-[#0d1117] border border-[#30363d] px-3 py-2.5 flex items-center justify-between"
+                  className="panel border border-glass-muted px-3 py-2.5 flex items-center justify-between"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-full bg-[#21262d] border border-[#30363d] flex items-center justify-center text-[#8b949e]">
-                      {p.isBot ? <Bot size={15} /> : <User size={15} />}
+                    <div className="w-7 h-7 rounded-full panel border border-glass-muted flex items-center justify-center text-muted text-[10px] font-bold">
+                      <span>{p.isBot ? 'BOT' : 'PLR'}</span>
                     </div>
                     <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-semibold text-white">{p.name}</span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs font-semibold text-white truncate max-w-[140px]">{p.name}</span>
                         {p.id === playerId && (
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#238636]/20 text-[#3fb950] border border-[#238636]/40">
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-mint/20 text-mint border border-mint/40">
                             You
                           </span>
                         )}
                         {p.id === roomState.hostId && (
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#1f6feb]/20 text-[#58a6ff] border border-[#1f6feb]/40">
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-cyan/20 text-cyan border border-cyan/40">
                             Host
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] text-[#8b949e]">
+                      <span className="text-[11px] text-muted">
                         {p.isBot ? `Bot • ${p.botDifficulty}` : p.isOnline ? 'Ready' : 'Disconnected'}
                       </span>
                     </div>
@@ -122,10 +134,10 @@ export default function Lobby() {
                   {isHost && p.id !== playerId && (
                     <button
                       onClick={() => p.isBot ? removeBot(p.id) : kickPlayer(p.id)}
-                      className="p-1 rounded hover:bg-[#21262d] text-[#8b949e] hover:text-[#f85149] transition"
+                      className="btn btn-ghost p-1.5 rounded"
                       title="Remove"
                     >
-                      <X size={15} />
+                      <span className="font-bold">×</span>
                     </button>
                   )}
                 </div>
@@ -133,17 +145,17 @@ export default function Lobby() {
             </div>
           </div>
 
-          {/* Quick Bot Setup (Mobbin Layout: Difficulty stacked under Opponents) */}
-          {isHost && maxBotsAllowed > 0 && existingBots.length === 0 && (
-            <div className="rounded-xl bg-[#0b0f17] border border-[#243042] p-4 space-y-3.5 shadow-sm">
-              <span className="text-xs font-bold text-[#f8fafc] uppercase tracking-wider block">
+          {/* Quick Bot Setup - Hidden for Quick Play (auto-filled) */}
+          {isHost && maxBotsAllowed > 0 && existingBots.length === 0 && !isQuickPlay && (
+            <div className="panel border border-glass-muted p-4 space-y-3.5">
+              <span className="text-xs font-bold text-white uppercase tracking-wider block">
                 Add AI Opponents
               </span>
 
               <div className="flex flex-col gap-3">
                 {/* 1. Opponents Row */}
                 <div>
-                  <label className="text-[11px] font-bold text-[#94a3b8] uppercase tracking-wider block mb-1.5">
+                  <label className="text-[11px] font-bold text-muted uppercase tracking-wider block mb-1.5">
                     Opponents
                   </label>
                   <div className="flex gap-1.5">
@@ -154,8 +166,8 @@ export default function Lobby() {
                         onClick={() => setSelectedBotCount(n)}
                         className={`flex-1 py-2 rounded-lg text-xs font-bold border transition ${
                           selectedBotCount === n
-                            ? 'bg-[#1e293b] text-white border-[#38bdf8] shadow-[0_0_12px_rgba(56,189,248,0.3)]'
-                            : 'bg-[#141b26] text-[#64748b] border-[#243042] hover:text-white'
+                            ? 'bg-glass text-white border-cyan shadow-[0_0_15px_rgba(0,229,255,0.5)]'
+                            : 'bg-void text-muted border-glass-muted hover:text-white'
                         }`}
                       >
                         {n}
@@ -166,18 +178,12 @@ export default function Lobby() {
 
                 {/* 2. Difficulty Level Row (Stacked below Opponents) */}
                 <div>
-                  <label className="text-[11px] font-bold text-[#94a3b8] uppercase tracking-wider block mb-1.5">
+                  <label className="text-[11px] font-bold text-muted uppercase tracking-wider block mb-1.5">
                     Difficulty Level
                   </label>
                   <div className="flex gap-1.5">
                     {(['easy', 'medium', 'hard'] as const).map(d => {
                       const isSel = botDifficulty === d;
-                      const activeColor =
-                        d === 'easy'
-                          ? 'border-[#10b981] text-[#34d399] shadow-[0_0_12px_rgba(16,185,129,0.3)]'
-                          : d === 'medium'
-                          ? 'border-[#38bdf8] text-[#38bdf8] shadow-[0_0_12px_rgba(56,189,248,0.3)]'
-                          : 'border-[#f43f5e] text-[#fb7185] shadow-[0_0_12px_rgba(244,63,94,0.3)]';
                       return (
                         <button
                           key={d}
@@ -185,8 +191,8 @@ export default function Lobby() {
                           onClick={() => setBotDifficulty(d)}
                           className={`flex-1 py-2 rounded-lg text-xs font-bold border capitalize transition ${
                             isSel
-                              ? `bg-[#1e293b] ${activeColor}`
-                              : 'bg-[#141b26] text-[#64748b] border-[#243042] hover:text-white'
+                              ? 'bg-glass text-white border-cyan shadow-[0_0_15px_rgba(0,229,255,0.5)]'
+                              : 'bg-void text-muted border-glass-muted hover:text-white'
                           }`}
                         >
                           {d}
@@ -199,68 +205,85 @@ export default function Lobby() {
             </div>
           )}
 
-          {/* Room Settings (Mobbin Layout: Turn Timer stacked under Decks) */}
-          <div className="rounded-xl bg-[#0b0f17] border border-[#243042] p-4 space-y-3.5 shadow-sm">
-            <span className="text-xs font-bold text-[#f8fafc] uppercase tracking-wider block">
+          {/* Room Settings - Different behavior per game mode */}
+          <div className="panel border border-glass-muted p-4 space-y-3.5">
+            <span className="text-xs font-bold text-white uppercase tracking-wider block">
               Match Settings
             </span>
 
             <div className="flex flex-col gap-3">
               {/* 1. Decks */}
               <div>
-                <label className="text-[11px] font-bold text-[#94a3b8] uppercase tracking-wider block mb-1.5">
+                <label className="text-[11px] font-bold text-muted uppercase tracking-wider block mb-1.5">
                   Decks
                 </label>
                 <div className="flex gap-1.5">
                   {[2, 3, 4].map(n => (
                     <button
                       key={n}
-                      disabled={!isHost}
+                      disabled={!isHost || isQuickPlay}
                       onClick={() => updateSettings(n, roomState.settings.turnTimerSeconds)}
                       className={`flex-1 py-2 rounded-lg text-xs font-bold border transition ${
                         roomState.settings.numDecks === n
-                          ? 'bg-[#1e293b] text-white border-[#38bdf8] shadow-[0_0_12px_rgba(56,189,248,0.3)]'
-                          : 'bg-[#141b26] text-[#64748b] border-[#243042] hover:text-white'
+                          ? 'bg-glass text-white border-cyan shadow-[0_0_15px_rgba(0,229,255,0.5)]'
+                          : 'bg-void text-muted border-glass-muted hover:text-white disabled:opacity-40 disabled:cursor-not-allowed'
                       }`}
                     >
                       {n}
                     </button>
                   ))}
                 </div>
+                {isQuickPlay && (
+                  <p className="text-[11px] text-muted mt-1 text-center">
+                    Auto: 2 decks for quick play
+                  </p>
+                )}
               </div>
 
               {/* 2. Turn Timer (Stacked below Decks) */}
-              <div>
-                <label className="text-[11px] font-bold text-[#94a3b8] uppercase tracking-wider block mb-1.5">
-                  Turn Timer
-                </label>
-                <div className="flex gap-1.5">
-                  {([[null, 'Off'], [30, '30s'], [60, '60s']] as const).map(([val, label]) => (
-                    <button
-                      key={String(label)}
-                      disabled={!isHost}
-                      onClick={() => updateSettings(roomState.settings.numDecks, val as number | null)}
-                      className={`flex-1 py-2 rounded-lg text-xs font-bold border transition ${
-                        roomState.settings.turnTimerSeconds === val
-                          ? 'bg-[#1e293b] text-white border-[#38bdf8] shadow-[0_0_12px_rgba(56,189,248,0.3)]'
-                          : 'bg-[#141b26] text-[#64748b] border-[#243042] hover:text-white'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
+              {!isQuickPlay && (
+                <div>
+                  <label className="text-[11px] font-bold text-muted uppercase tracking-wider block mb-1.5">
+                    Turn Timer
+                  </label>
+                  <div className="flex gap-1.5">
+                    {([[null, 'Off'], [30, '30s'], [60, '60s']] as const).map(([val, label]) => (
+                      <button
+                        key={String(label)}
+                        disabled={!isHost}
+                        onClick={() => updateSettings(roomState.settings.numDecks, val as number | null)}
+                        className={`flex-1 py-2 rounded-lg text-xs font-bold border transition ${
+                          roomState.settings.turnTimerSeconds === val
+                            ? 'bg-glass text-white border-cyan shadow-[0_0_15px_rgba(0,229,255,0.5)]'
+                            : 'bg-void text-muted border-glass-muted hover:text-white disabled:opacity-40 disabled:cursor-not-allowed'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {/* Quick Play Info */}
+              {isQuickPlay && (
+                <div className="panel border border-glass-muted p-3 text-center">
+                  <p className="text-xs text-mint font-medium">Quick Play Mode</p>
+                  <p className="text-[11px] text-muted mt-0.5">
+                    Auto-matched • No timer • 2 decks • Medium bots
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </div>
 
         {/* Start Game Footer Button */}
-        <div className="p-4 border-t border-[#30363d] bg-[#0d1117] shrink-0">
+        <div className="p-4 border-t panel shrink-0">
           <button
             onClick={handleStartGame}
             disabled={!isHost || !canStart || isStarting}
-            className="w-full py-3.5 rounded-xl text-sm font-black tracking-wider uppercase text-white bg-[#10b981] hover:bg-[#059669] active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed shadow-[0_4px_14px_rgba(16,185,129,0.35)] transition"
+            className="btn btn-primary w-full py-3.5 rounded-xl text-sm font-black tracking-wider uppercase"
           >
             {isHost
               ? canStart

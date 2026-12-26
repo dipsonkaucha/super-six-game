@@ -122,6 +122,17 @@ io.on('connection', (socket: Socket) => {
       const safeName = sanitizeName(data.name);
       const code = generateRoomCode();
       const room = new Room(io, code, safeName, socket.id);
+
+      // Apply game mode if provided
+      if (data.gameMode) {
+        room.settings.gameMode = data.gameMode;
+        // Quick play: auto-fill with bots, no timer
+        if (data.gameMode === 'quick_play') {
+          room.settings.turnTimerSeconds = null;
+          room.autoFillBots();
+        }
+      }
+
       rooms.set(code, room);
       currentRoomCode = code;
       socket.join(code);
@@ -195,16 +206,15 @@ io.on('connection', (socket: Socket) => {
       const player = room.getPlayerBySession(data.sessionToken);
       if (!player) throw new Error('Invalid session token');
 
-      player.isOnline = true;
-      player.socketId = socket.id;
       currentRoomCode = room.code;
       socket.join(room.code);
+
+      // Use the new handleReconnect for proper state sync
+      room.handleReconnect(player.id, socket.id);
 
       if (typeof callback === 'function') {
         callback({ success: true, playerId: player.id });
       }
-      room.broadcastRoomState();
-      room.broadcastGameState();
     } catch (e: any) {
       if (typeof callback === 'function') {
         callback({ success: false, error: e.message });
@@ -221,7 +231,18 @@ io.on('connection', (socket: Socket) => {
 
     try {
       const data = ClientEvents.update_settings.parse(payload);
-      room.settings = data;
+      // Preserve existing gameMode if not provided
+      const updatedSettings = {
+        ...data,
+        gameMode: data.gameMode ?? room.settings.gameMode
+      };
+      room.settings = updatedSettings;
+
+      // Apply game mode specific settings
+      if (updatedSettings.gameMode === 'quick_play') {
+        room.settings.turnTimerSeconds = null;
+      }
+
       room.broadcastRoomState();
     } catch {}
   });
