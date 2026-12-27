@@ -1,6 +1,7 @@
 import React from 'react';
 import { SocketProvider, useSocket } from './SocketContext';
 import { ThemeProvider, useTheme } from './ThemeContext';
+import { StyleProvider } from './StyleContext';
 import ThemeToggle from './components/ThemeToggle';
 import Home from './components/Home';
 import Lobby from './components/Lobby';
@@ -84,11 +85,13 @@ function MainRouter() {
 export default function App() {
   return (
     <ThemeProvider>
-      <SocketProvider>
-        <ErrorBoundary>
-          <MainRouter />
-        </ErrorBoundary>
-      </SocketProvider>
+      <StyleProvider>
+        <SocketProvider>
+          <ErrorBoundary>
+            <MainRouter />
+          </ErrorBoundary>
+        </SocketProvider>
+      </StyleProvider>
     </ThemeProvider>
   );
 }

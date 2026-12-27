@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import { useTheme } from './ThemeContext';
 
-export type CardSkinId = 'classic' | 'minimal' | 'vintage' | 'pixel' | 'neon';
+export type CardSkinId = 'classic' | 'minimal' | 'vintage' | 'pixel' | 'neon' | 'retro';
 export type WallpaperId = 'midnight' | 'emerald' | 'crimson' | 'violet' | 'slate';
 
 export interface CardSkinDef {
@@ -143,6 +143,31 @@ export const CARD_SKINS: CardSkinDef[] = [
       '--card-back-1': '#e2e8f0',
       '--card-back-2': '#cbd5e1',
       '--card-back-accent': '#f59e0b',
+    },
+  },
+  {
+    id: 'retro',
+    name: 'Retro Pixel',
+    short: 'Retro',
+    vars: {
+      '--card-face': '#f8f5e8',
+      '--card-red': '#cc2222',
+      '--card-blue': '#1a1a1a',
+      '--card-edge': '#5a5a4a',
+      '--card-shadow': '2px 2px 0px #5a5a4a, 4px 4px 0px #3d3d30',
+      '--card-back-1': '#3d3d30',
+      '--card-back-2': '#1f1f17',
+      '--card-back-accent': '#f59e0b',
+    },
+    lightVars: {
+      '--card-face': '#fffef5',
+      '--card-red': '#c62828',
+      '--card-blue': '#1e293b',
+      '--card-edge': '#8a8a7a',
+      '--card-shadow': '2px 2px 0px #b0b0a0, 4px 4px 0px #808070',
+      '--card-back-1': '#6b7280',
+      '--card-back-2': '#4b5563',
+      '--card-back-accent': '#d97706',
     },
   },
 ];

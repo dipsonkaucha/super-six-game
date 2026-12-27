@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useRef, Re
 import { io, Socket } from 'socket.io-client';
 import type { RoomStatePayload, MaskedGameState, GameEvent } from '@super6/shared';
 
-const URL = window.location.origin;
+const URL = import.meta.env.VITE_SOCKET_URL || window.location.origin;
 export const socket: Socket = io(URL, {
   autoConnect: false,
   path: '/socket.io',

@@ -29,30 +29,29 @@ interface RankingItemProps {
 
 function RankingItem({ rankNumber, title, badge, cards, description }: RankingItemProps) {
   return (
-    <div className="panel border border-glass-muted p-4 flex flex-col justify-between">
-      <div>
-        <div className="flex items-center justify-between gap-2 mb-2.5">
-          <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shrink-0 bg-glass text-cyan border border-glass-muted">
-              {rankNumber}
-            </span>
-            <h3 className="font-extrabold text-sm text-white tracking-wide">{title}</h3>
+    <div className="panel border border-glass-muted p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+      <div className="flex items-start gap-3 sm:w-[52%]">
+        <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 bg-glass text-cyan border border-glass-muted">
+          {rankNumber}
+        </span>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h3 className="text-sm font-medium text-white">{title}</h3>
+            {badge && (
+              <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-crimson/20 text-crimson border border-crimson/40">
+                {badge}
+              </span>
+            )}
           </div>
-          {badge && (
-            <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-crimson/20 text-crimson border border-crimson/40 flex items-center gap-1">
-              {badge}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5 py-1 mb-2.5 overflow-x-auto custom-scrollbar">
-          {cards.map(c => (
-            <CardView key={c.id} card={c} small={false} />
-          ))}
+          <p className="text-xs leading-relaxed text-muted mt-1.5">{description}</p>
         </div>
       </div>
 
-      <p className="text-xs leading-relaxed text-muted">{description}</p>
+      <div className="flex items-center gap-1.5 sm:justify-end flex-1 overflow-x-auto custom-scrollbar">
+        {cards.map(c => (
+          <CardView key={c.id} card={c} small={false} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -64,7 +63,6 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
     {
       rankNumber: 1,
       title: 'Super Six',
-      badge: 'Trump Hand',
       cards: [
         makeCard('8', 'spades', 'r-s1'),
         makeCard('8', 'hearts', 'r-s2'),
@@ -144,12 +142,12 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-lg font-bold text-cyan tracking-wider">S6</span>
-              <span className="text-xs font-bold tracking-widest text-cyan uppercase">
+              <span className="text-xs text-muted">
                 Official Rulebook &amp; Specification
               </span>
             </div>
             <h2 className="font-extrabold text-2xl sm:text-3xl text-white tracking-tight mt-1">
-              SUPER 6 <span className="text-mint">HAND RANKINGS &amp; RULES</span>
+              SUPER 6 HAND RANKINGS &amp; RULES
             </h2>
             <p className="text-xs sm:text-sm mt-1 text-muted">
               The real-time multiplayer shedding card game for 2–6 players.
@@ -168,11 +166,11 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
         <div className="p-5 sm:p-6 overflow-y-auto space-y-8 custom-scrollbar flex-1">
           <div className="panel border border-glass-muted p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-cyan">
+              <p className="text-sm font-medium text-white">
                 Card Rank Order (Lowest → Highest)
               </p>
               <p className="text-xs text-muted">
-                3 is the lowest card in the deck. <strong className="text-white">2 is the highest card</strong> (above Ace).
+                3 is the lowest card in the deck. 2 is the highest card (above Ace).
               </p>
             </div>
             <div className="flex flex-wrap gap-1 items-center">
@@ -181,7 +179,7 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
                   key={r}
                   className={`inline-flex items-center justify-center font-bold text-xs px-2 py-1 rounded border ${
                     r === '2'
-                      ? 'bg-gold text-void border-gold font-black'
+                      ? 'bg-cyan/10 text-cyan border-cyan/50'
                       : 'bg-glass text-muted border-glass-muted'
                   }`}
                 >
@@ -194,12 +192,12 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
 
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <span className="text-lg text-mint font-bold">K</span>
-              <h3 className="text-xs font-bold uppercase tracking-widest text-muted">
+              <span className="text-muted">&#10079;</span>
+              <h3 className="text-sm font-medium text-white">
                 Hand Rankings (High to Low)
               </h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-3">
               {rankings.map(item => (
                 <RankingItem key={item.rankNumber} {...item} />
               ))}
@@ -208,40 +206,40 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
 
           <div className="space-y-4 pt-2 border-t border-glass-muted">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-cyan font-bold">⧗</span>
-              <h3 className="text-xs font-bold uppercase tracking-widest text-muted">
+              <span className="text-muted">⧗</span>
+              <h3 className="text-sm font-medium text-white">
                 Comprehensive Rules &amp; Game Mechanics
               </h3>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="panel border border-glass-muted p-4 space-y-2 text-xs">
-                <h4 className="font-bold text-sm text-white">Objective &amp; Setup</h4>
+                <h4 className="font-medium text-sm text-white">Objective &amp; Setup</h4>
                 <ul className="space-y-1.5 text-muted">
-                  <li>• <strong className="text-white">Players:</strong> 2 to 6 players (human or bots).</li>
-                  <li>• <strong className="text-white">Decks:</strong> 2 to 4 standard 52-card decks combined. No jokers.</li>
-                  <li>• <strong className="text-white">Deal:</strong> Cards are dealt equally to all players at the start of each round. Any leftover cards are set aside face-down.</li>
-                  <li>• <strong className="text-white">Goal:</strong> Shed all cards from your hand. The last player holding cards is the <span className="text-crimson font-bold">Loser</span>.</li>
+                  <li>• Players: 2 to 6 players (human or bots).</li>
+                  <li>• Decks: 2 to 4 standard 52-card decks combined. No jokers.</li>
+                  <li>• Deal: Cards are dealt equally to all players at the start of each round. Any leftover cards are set aside face-down.</li>
+                  <li>• Goal: Shed all cards from your hand. The last player holding cards is the Loser.</li>
                 </ul>
               </div>
 
               <div className="panel border border-glass-muted p-4 space-y-2 text-xs">
-                <h4 className="font-bold text-sm text-white">Beating the Table</h4>
+                <h4 className="font-medium text-sm text-white">Beating the Table</h4>
                 <ul className="space-y-1.5 text-muted">
-                  <li>• <strong className="text-white">Leading:</strong> The round leader may play any legal Set or Super Six.</li>
-                  <li>• <strong className="text-white">Matching Count:</strong> To beat a Set, you must play a Set with the <em>exact same number of cards</em> and a strictly higher rank (e.g. 3 Jacks beat 3 Tens).</li>
-                  <li>• <strong className="text-white">Trump Power:</strong> Any <strong className="text-mint">Super Six</strong> can beat ANY Set (singles, pairs, triples, quads, or 5/6 of a kind).</li>
-                  <li>• <strong className="text-white">Beating Super Six:</strong> A Super Six on the table can only be beaten by a higher-strength Super Six.</li>
+                  <li>• Leading: The round leader may play any legal Set or Super Six.</li>
+                  <li>• Matching Count: To beat a Set, you must play a Set with the exact same number of cards and a strictly higher rank (e.g. 3 Jacks beat 3 Tens).</li>
+                  <li>• Trump Power: Any Super Six can beat ANY Set (singles, pairs, triples, quads, or 5/6 of a kind).</li>
+                  <li>• Beating Super Six: A Super Six on the table can only be beaten by a higher-strength Super Six.</li>
                 </ul>
               </div>
 
               <div className="panel border border-glass-muted p-4 space-y-2 text-xs">
-                <h4 className="font-bold text-sm text-white">Super Six Sequence Strengths</h4>
+                <h4 className="font-medium text-sm text-white">Super Six Sequence Strengths</h4>
                 <p className="text-muted">
                   A Super Six consists of 3 consecutive ranks with 2 cards each. Ranked from lowest to highest:
                 </p>
-                <div className="p-2.5 rounded-lg bg-void border border-glass-muted font-mono text-[11px] text-mint space-y-0.5">
-                  <p>3-4-5 &lt; 4-5-6 &lt; 5-6-7 &lt; 6-7-8 &lt; 7-8-9 &lt; 8-9-10 &lt; 9-10-J &lt; 10-J-Q &lt; J-Q-K &lt; Q-K-A &lt; 2-3-4 &lt; <span className="text-gold font-bold">A-2-3 (Highest)</span></p>
+                <div className="p-2.5 rounded-lg bg-void border border-glass-muted font-mono text-[11px] text-white space-y-0.5">
+                  <p>3-4-5 &lt; 4-5-6 &lt; 5-6-7 &lt; 6-7-8 &lt; 7-8-9 &lt; 8-9-10 &lt; 9-10-J &lt; 10-J-Q &lt; J-Q-K &lt; Q-K-A &lt; 2-3-4 &lt; A-2-3 (Highest)</p>
                 </div>
                 <p className="text-[11px] text-muted">
                   * Note: K-A-2 is NOT a valid wrap-around. Only 2-3-4 and A-2-3 wrap.
@@ -249,24 +247,26 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
               </div>
 
               <div className="panel border border-glass-muted p-4 space-y-2 text-xs">
-                <h4 className="font-bold text-sm text-white">Turn Flow &amp; Next Game</h4>
+                <h4 className="font-medium text-sm text-white">Turn Flow &amp; Next Game</h4>
                 <ul className="space-y-1.5 text-muted">
-                  <li>• Play proceeds <strong className="text-white">clockwise</strong>. On your turn, play a beating card combination or <strong className="text-white">Skip</strong>.</li>
+                  <li>• Play proceeds clockwise. On your turn, play a beating card combination or Skip.</li>
                   <li>• If you have no valid plays that can beat the table, the game will automatically skip your turn.</li>
-                  <li>• When all other players skip in succession, the table clears. The player who made the last play wins the round and <strong className="text-white">leads the next round</strong>.</li>
+                  <li>• When all other players skip in succession, the table clears. The player who made the last play wins the round and leads the next round.</li>
                   <li>• When a game finishes, the loser deals next, and the player clockwise from the loser leads the first round.</li>
                 </ul>
               </div>
             </div>
 
             <div className="panel border border-glass-muted p-4 flex items-start gap-3 text-xs">
-              <span className="text-cyan shrink-0 mt-0.5 font-bold">i</span>
+              <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 bg-glass text-cyan border border-glass-muted">
+                i
+              </span>
               <div>
-                <h5 className="font-bold text-cyan mb-1">In-Game Controls &amp; Features</h5>
+                <h5 className="text-sm font-medium text-white">In-Game Controls &amp; Features</h5>
                 <p className="text-muted leading-relaxed">
-                  • <strong>Single Card Throw:</strong> In single card rounds, drag a card directly onto the green felt table to throw it instantly.<br />
-                  • <strong>Hand Sorting:</strong> Click and drag cards horizontally to reorder your hand as you like, or tap the <span className="font-mono font-bold">↕ Sort</span> button to group by rank.<br />
-                  • <strong>Multiple Selection:</strong> Click cards to select pairs, triples, or a Super Six, then tap the Play button.
+                  • Single Card Throw: In single card rounds, drag a card directly onto the green felt table to throw it instantly.<br />
+                  • Hand Sorting: Click and drag cards horizontally to reorder your hand as you like, or tap the ↕ Sort button to group by rank.<br />
+                  • Multiple Selection: Click cards to select pairs, triples, or a Super Six, then tap the Play button.
                 </p>
               </div>
             </div>

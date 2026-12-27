@@ -4,6 +4,7 @@ import { isSoundEnabled, toggleSound } from '../utils/audio';
 import { Volume2, VolumeX, BookOpen } from 'lucide-react';
 import RulesModal from './RulesModal';
 import GameModeSelector from './GameModeSelector';
+import { StylePickerButton } from './StylePicker';
 
 export default function Home() {
   const { socket, connected, setPlayerId, setSessionToken } = useSocket();
@@ -57,16 +58,17 @@ export default function Home() {
     <div className="flex-1 flex flex-col items-center justify-center p-6 w-full max-w-md min-h-0 overflow-y-auto relative">
       {/* Top right utility bar (positioned next to ThemeToggle) */}
       <div className="fixed top-4 right-36 z-40 flex items-center gap-2">
+        <StylePickerButton />
         <button
           onClick={() => setShowRules(true)}
-          className="p-2 rounded-lg bg-[#21262d] border border-[#30363d] text-[#8b949e] hover:text-white hover:bg-[#30363d] transition-all"
+          className="p-2 rounded-lg bg-[var(--surface)] border border-[var(--border-dim)] text-[var(--fg-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-all"
           title="Rulebook"
         >
           <BookOpen size={16} />
         </button>
         <button
           onClick={handleSoundToggle}
-          className="p-2 rounded-lg bg-[#21262d] border border-[#30363d] text-[#8b949e] hover:text-white hover:bg-[#30363d] transition-all"
+          className="p-2 rounded-lg bg-[var(--surface)] border border-[var(--border-dim)] text-[var(--fg-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-all"
           title="Sound"
         >
           {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
@@ -78,12 +80,12 @@ export default function Home() {
       {/* Header */}
       <div className="mb-8 text-center">
         <div className="flex justify-center gap-3 mb-3 text-3xl select-none">
-          <span className="text-[var(--suit-spade)] drop-shadow-[0_2px_12px_rgba(0,229,255,0.4)] font-bold">S</span>
-          <span className="text-[var(--suit-heart)] drop-shadow-[0_2px_12px_rgba(255,43,85,0.4)] font-bold">6</span>
-          <span className="text-[var(--suit-club)] drop-shadow-[0_2px_12px_rgba(0,229,255,0.4)] font-bold">S</span>
-          <span className="text-[var(--suit-diamond)] drop-shadow-[0_2px_12px_rgba(255,43,85,0.4)] font-bold">6</span>
+          <span className="text-[var(--suit-spade)] drop-shadow-[0_2px_12px_var(--suit-glow-cyan)] font-bold">S</span>
+          <span className="text-[var(--suit-heart)] drop-shadow-[0_2px_12px_var(--suit-glow-crimson)] font-bold">6</span>
+          <span className="text-[var(--suit-club)] drop-shadow-[0_2px_12px_var(--suit-glow-cyan)] font-bold">S</span>
+          <span className="text-[var(--suit-diamond)] drop-shadow-[0_2px_12px_var(--suit-glow-crimson)] font-bold">6</span>
         </div>
-        <h1 className="text-5xl sm:text-6xl font-black tracking-tighter text-white uppercase select-none leading-none">
+        <h1 className="text-5xl sm:text-6xl font-black tracking-tighter text-[var(--text-primary)] uppercase select-none leading-none">
           SUPER <span className="text-gradient-cyan">6</span>
         </h1>
         <p className="text-xs font-semibold tracking-widest uppercase text-[var(--text-muted)] mt-2">Real-Time Multiplayer Card Game</p>

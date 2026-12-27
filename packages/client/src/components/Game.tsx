@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect, Component, ErrorInfo, ReactNode } from 'react';
 import { useSocket } from '../SocketContext';
 import CardView from './CardView';
-import { validatePlay, canBeat, describePlay, sortHand } from '@super6/engine';
+import { validatePlay, canBeat, findValidPlays, describePlay, sortHand } from '@super6/engine';
 import type { Card, ValidPlay } from '@super6/shared';
 import { playCardSnap, playShuffle, playCardSlide, playSuccess, playError, playWin, playLoss, playTimerWarning } from '../utils/audio';
 
@@ -104,7 +104,13 @@ function GameComponent() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [handOrder, setHandOrder] = useState<string[] | null>(null);
   const dragIdxRef = useRef<number | null>(null);
-  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  // Horizontal + vertical offset from cursor to dragged card body center,
+  // measured at grab time. Card body center = cursor - (grabX, grabY).
+  const grabOffsetRef = useRef(0);
+  const grabYOffsetRef = useRef(0);
+  // Live insertion index (among the *other* cards) where the dragged card
+  // would land. Drives real-time sibling reflow during a drag.
+  const [previewIdx, setPreviewIdx] = useState<number | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const timerWarnedRef = useRef<Set<number>>(new Set());
   const [isDealing, setIsDealing] = useState(false);
@@ -208,6 +214,7 @@ function GameComponent() {
         let dealInterval: ReturnType<typeof setInterval> | null = null;
         let flipTimer: ReturnType<typeof setTimeout> | null = null;
         let revealTimer: ReturnType<typeof setTimeout> | null = null;
+        let bridgeTimer: ReturnType<typeof setTimeout> | null = null;
 
         const riffleTimer = setTimeout(() => {
           setDealStage('riffle');
@@ -227,21 +234,27 @@ function GameComponent() {
               flipTimer = setTimeout(() => {
                 setDealStage('flipping');
                 playCardSnap();
+                // Bridge: overlay turns face-up ~350ms before hand reveal so the
+                // card doesn't jump between the deck center and the seats.
+                bridgeTimer = setTimeout(() => setDealStage('revealed'), 180);
                 revealTimer = setTimeout(() => setDealStage('revealed'), 350);
               }, 250);
             }
           }, 40);
         }, 1200);
 
+        // Safety net scales with the hand: deal chain = 1200ms wait + 40ms/card
+        // + 250ms + 350ms bridge. Fixed 2400ms cut multi-deck hands short.
         const safetyTimer = setTimeout(() => {
           setDealStage('revealed');
-        }, 2400);
+        }, 1200 + (serverHand.length || 15) * 40 + 800);
 
         return () => {
           clearTimeout(riffleTimer);
           clearTimeout(dealStartTimer);
           if (dealInterval) clearInterval(dealInterval);
           if (flipTimer) clearTimeout(flipTimer);
+          if (bridgeTimer) clearTimeout(bridgeTimer);
           if (revealTimer) clearTimeout(revealTimer);
           clearTimeout(safetyTimer);
         };
@@ -290,6 +303,14 @@ function GameComponent() {
   const handlePlay = (cardIds?: string[]) => {
     const idsToPlay = cardIds || Array.from(selectedIds);
     if (idsToPlay.length === 0) return;
+    const cardsToPlay = idsToPlay
+      .map(id => orderedHand.find(c => c.id === id))
+      .filter((c): c is Card => Boolean(c));
+    const play = validatePlay(cardsToPlay);
+    if (!play || !canBeat(play, gameState.lastPlay ?? null)) {
+      playError();
+      return;
+    }
     socket.emit('play', { cardIds: idsToPlay });
     setSelectedIds(new Set());
     setTimeout(() => playSuccess(), 100);
@@ -364,58 +385,86 @@ function GameComponent() {
       handlePlay([orderedHand[fromIdx].id]);
     }
     dragIdxRef.current = null;
-    setDragOverIdx(null);
+    setPreviewIdx(null);
+  }, [orderedHand]);
+
+  // Compute where the dragged card should land, as an insertion index among
+  // the *other* cards (0..others.length). The reference point is the dragged
+  // card's own on-screen body center (cursor minus the grab-point offset), so
+  // the trigger is identical no matter where the card was grabbed — a sibling
+  // slides out of the way the moment the dragged card is halfway over it. The
+  // hand can wrap to two rows, so rows are handled explicitly: siblings on a
+  // row above the body center always come first, on a row below always come
+  // after, and the hovered row is settled by X alone.
+  const computePreviewIdx = useCallback((clientX: number, clientY: number): number | null => {
+    const fromIdx = dragIdxRef.current;
+    if (fromIdx === null) return null;
+    const container = document.getElementById('hand-container');
+    if (!container) return null;
+    const cardCenterX = clientX - grabOffsetRef.current;
+    const cardCenterY = clientY - grabYOffsetRef.current;
+    const siblings = Array.from(container.querySelectorAll('[data-card-idx]'))
+      .filter(el => Number(el.getAttribute('data-card-idx')) !== fromIdx) as HTMLElement[];
+    let insert = 0;
+    for (const el of siblings) {
+      const r = el.getBoundingClientRect();
+      if (cardCenterY < r.top) continue; // sibling's row is below the card: comes after
+      if (cardCenterY > r.bottom) { insert++; continue; } // row above the card: comes before
+      // Same row: flip when half of the dragged card body is over this
+      // sibling (its edge has reached the sibling's center), so the sibling
+      // slides away before the bodies fully overlap.
+      if (cardCenterX > r.left) insert++;
+    }
+    return insert;
+  }, []);
+
+  const commitDrag = useCallback((insertAt: number | null) => {
+    const from = dragIdxRef.current;
+    dragIdxRef.current = null;
+    setPreviewIdx(null);
+    if (from === null) return;
+    const ids = orderedHand.map(c => c.id);
+    const [moved] = ids.splice(from, 1);
+    const target = insertAt == null ? from : Math.max(0, Math.min(ids.length, insertAt));
+    ids.splice(target, 0, moved);
+    setHandOrder(ids);
+    playCardSlide();
   }, [orderedHand]);
 
   const onDragStart = useCallback((idx: number) => (e: React.DragEvent) => {
     dragIdxRef.current = idx;
+    // Measure where in the card body the cursor grabbed it so the on-screen
+    // body center can be reconstructed mid-drag as cursor - (grabX, grabY).
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    grabOffsetRef.current = e.clientX - (r.left + r.width / 2);
+    grabYOffsetRef.current = e.clientY - (r.top + r.height / 2);
+    // start in the card's home position so siblings haven't shifted yet
+    setPreviewIdx(idx);
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', String(idx));
-  }, []);
-
-  const onDragEnter = useCallback((idx: number) => (e: React.DragEvent) => {
-    e.preventDefault();
-    if (dragIdxRef.current !== null && dragIdxRef.current !== idx) {
-      setDragOverIdx(idx);
-    }
   }, []);
 
   const onDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-  }, []);
+    setPreviewIdx(computePreviewIdx(e.clientX, e.clientY));
+  }, [computePreviewIdx]);
 
   const onDragEnd = useCallback(() => {
     dragIdxRef.current = null;
-    setDragOverIdx(null);
+    setPreviewIdx(null);
   }, []);
 
-  const onDrop = useCallback((targetIdx: number) => (e: React.DragEvent) => {
+  const onDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const fromIdx = dragIdxRef.current;
-    dragIdxRef.current = null;
-    setDragOverIdx(null);
-    if (fromIdx === null || fromIdx === targetIdx) return;
-    const ids = orderedHand.map(c => c.id);
-    const [moved] = ids.splice(fromIdx, 1);
-    ids.splice(targetIdx, 0, moved);
-    setHandOrder(ids);
-    playCardSlide();
-  }, [orderedHand]);
+    commitDrag(previewIdx);
+  }, [previewIdx, commitDrag]);
 
   const onContainerDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
-    const fromIdx = dragIdxRef.current;
-    dragIdxRef.current = null;
-    setDragOverIdx(null);
-    if (fromIdx === null) return;
-    const ids = orderedHand.map(c => c.id);
-    const [moved] = ids.splice(fromIdx, 1);
-    ids.push(moved);
-    setHandOrder(ids);
-    playCardSlide();
-  }, [orderedHand]);
+    commitDrag(previewIdx);
+  }, [previewIdx, commitDrag]);
 
   const touchIdxRef = useRef<number | null>(null);
   const touchCloneRef = useRef<HTMLDivElement | null>(null);
@@ -489,11 +538,38 @@ function GameComponent() {
     }
   }
 
+  // Track valid card IDs for highlighting when it's my turn
+  const [validCardIds, setValidCardIds] = useState<Set<string>>(new Set());
+
+  // Find all valid plays from my hand when my turn starts or after table state changes
   useEffect(() => {
-    if (validationError && selectedIds.size > 0 && myTurn) {
-      playError();
+    if (myTurn && isPlaying && serverHand.length > 0) {
+      const validPlays = findValidPlays(serverHand, gameState.lastPlay as ValidPlay | null);
+      const allValidCards = new Set<string>();
+      validPlays.forEach(play => {
+        play.cards.forEach(card => allValidCards.add(card.id));
+      });
+      setValidCardIds(allValidCards);
+    } else {
+      setValidCardIds(new Set());
     }
-  }, [validationError, selectedIds.size, myTurn]);
+  }, [myTurn, isPlaying, gameState?.lastPlay, serverHand]);
+
+  // Live reflow: while dragging, the siblings physically shift to make room
+  // for the card. `previewIdx` is the insertion slot among the *other* cards
+  // (0..n-1). The display list swaps the drag source into that slot.
+  const handHomeIdx = new Map(orderedHand.map((c, i) => [c.id, i]));
+  const dragFrom = dragIdxRef.current;
+  const liveDisplay: Array<[Card, number, number]> = (() => {
+    if (previewIdx === null || dragFrom === null || !orderedHand[dragFrom]) {
+      return orderedHand.map((c, i) => [c, i, i] as [Card, number, number]);
+    }
+    const others = orderedHand.filter((_, i) => i !== dragFrom);
+    const src = orderedHand[dragFrom];
+    const insert = Math.max(0, Math.min(others.length, previewIdx));
+    const display = [...others.slice(0, insert), src, ...others.slice(insert)];
+    return display.map((c, di) => [c, di, handHomeIdx.get(c.id) ?? di] as [Card, number, number]);
+  })();
 
   return (
     <div className="flex-1 w-full flex flex-col h-full overflow-hidden">
@@ -504,7 +580,7 @@ function GameComponent() {
         onDrop={onTableDrop}
         style={{
           background: 'radial-gradient(ellipse at center, var(--color-felt) 0%, var(--color-felt-dark) 100%)',
-          boxShadow: 'inset 0 0 40px rgba(0,0,0,0.6)',
+          boxShadow: 'var(--felt-inset)',
         }}
       >
         {/* Leave Room Button */}
@@ -675,37 +751,44 @@ function GameComponent() {
                 </>
               )}
 
-              {dealStage === 'dealing' && (
+              {(dealStage === 'dealing' || dealStage === 'flipping') && (
                 <>
-                  <div className="absolute -translate-x-1/2 -translate-y-1/2 shadow-2xl">
-                    <CardView card={{ id: 'deck-c', rank: '3', suit: 'spades', rankIndex: 0 }} faceDown />
-                  </div>
-
-                  <div
-                    className="absolute animate-deal-card"
-                    style={{ '--deal-tx': '0px', '--deal-ty': '220px', '--deal-rot': '0deg' } as any}
-                  >
-                    <CardView card={{ id: 'd-me', rank: '3', suit: 'spades', rankIndex: 0 }} faceDown />
-                  </div>
-                  {positions.map((pos, pi) => {
-                    let tx = '0px';
-                    let ty = '-200px';
-                    let rot = '0deg';
-                    if (pos.left === '10%' || (pos.left && parseInt(pos.left) < 20)) {
-                      tx = '-220px'; ty = pos.top === '50%' ? '0px' : '-160px'; rot = '-20deg';
-                    } else if (pos.right) {
-                      tx = '220px'; ty = pos.top === '50%' ? '0px' : '-160px'; rot = '20deg';
-                    }
-                    return (
-                      <div
-                        key={pi}
-                        className="absolute animate-deal-card"
-                        style={{ '--deal-tx': tx, '--deal-ty': ty, '--deal-rot': rot } as any}
-                      >
-                        <CardView card={{ id: `d-opp-${pi}`, rank: '3', suit: 'spades', rankIndex: 0 }} faceDown small />
+                  {dealStage === 'dealing' && (
+                    <>
+                      <div className="absolute -translate-x-1/2 -translate-y-1/2 shadow-2xl">
+                        <CardView card={{ id: 'deck-c', rank: '3', suit: 'spades', rankIndex: 0 }} faceDown />
                       </div>
-                    );
-                  })}
+
+                      {positions.map((pos, pi) => {
+                        let tx = '0px';
+                        let ty = '-200px';
+                        let rot = '0deg';
+                        if (pos.left === '10%' || (pos.left && parseInt(pos.left) < 20)) {
+                          tx = '-220px'; ty = pos.top === '50%' ? '0px' : '-160px'; rot = '-20deg';
+                        } else if (pos.right) {
+                          tx = '220px'; ty = pos.top === '50%' ? '0px' : '-160px'; rot = '20deg';
+                        }
+                        return (
+                          <div
+                            key={pi}
+                            className="absolute animate-deal-card"
+                            style={{ '--deal-tx': tx, '--deal-ty': ty, '--deal-rot': rot } as any}
+                          >
+                            <CardView card={{ id: `d-opp-${pi}`, rank: '3', suit: 'spades', rankIndex: 0 }} faceDown small />
+                          </div>
+                        );
+                      })}
+                    </>
+                  )}
+
+                  {dealStage === 'flipping' && (
+                    <div
+                      className="absolute animate-card-reveal"
+                      style={{ '--deal-tx': '0px', '--deal-ty': '220px', '--deal-rot': '0deg' } as any}
+                    >
+                      <CardView card={{ id: 'd-me', rank: '3', suit: 'spades', rankIndex: 0 }} />
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -844,32 +927,35 @@ function GameComponent() {
           onDrop={onContainerDrop}
           className="flex flex-wrap gap-1.5 justify-center max-h-[200px] overflow-y-auto custom-scrollbar pb-1 min-h-[85px]"
         >
-          {orderedHand.map((c, idx) => {
-            const isDragSource = dragIdxRef.current === idx;
-            const isTarget = dragOverIdx === idx && !isDragSource;
+          {liveDisplay.map(([c, di, hi]) => {
+            const isDragSource = dragFrom === hi;
 
             const isBeforeDealing = dealStage === 'cutting' || dealStage === 'riffle';
-            const isDealtSoFar = dealStage === 'revealed' || dealStage === 'flipping' || (dealStage === 'dealing' && idx < dealtCardCount);
-            const isCardFaceDown = dealStage !== 'revealed';
+            const isDealtSoFar = dealStage === 'revealed' || dealStage === 'flipping' || (dealStage === 'dealing' && di < dealtCardCount);
+            const isCardFaceDown = dealStage !== 'revealed' && dealStage !== 'flipping';
 
             if (isBeforeDealing || !isDealtSoFar) {
               return null;
             }
 
+            const isValidPlayCard = dealStage === 'revealed' && validCardIds.has(c.id);
+
             return (
               <div
                 key={c.id}
-                data-card-idx={idx}
+                data-card-idx={hi}
                 className={`relative hand-card-wrapper cursor-grab active:cursor-grabbing select-none transition-all duration-150 ${
-                  isTarget ? 'ring-2 ring-mint ring-offset-2 ring-offset-void scale-105 z-10' : ''
-                } ${isDragSource ? 'opacity-30 scale-95' : 'opacity-100'}`}
+                  dealStage === 'dealing' ? 'animate-hand-in' : ''
+                } ${dealStage === 'flipping' ? 'animate-hand-flip' : ''} ${
+                  isDragSource ? 'opacity-30 scale-95' : 'opacity-100'
+                } ${isValidPlayCard ? 'ring-3 ring-primary ring-offset-void opacity-100' : ''}`}
+                style={{ '--flip-i': di } as React.CSSProperties}
                 draggable={dealStage === 'revealed'}
-                onDragStart={onDragStart(idx)}
-                onDragEnter={onDragEnter(idx)}
+                onDragStart={onDragStart(hi)}
                 onDragOver={onDragOver}
                 onDragEnd={onDragEnd}
-                onDrop={onDrop(idx)}
-                onTouchStart={onTouchStart(idx)}
+                onDrop={onDrop}
+                onTouchStart={onTouchStart(hi)}
                 onTouchMove={onTouchMove}
                 onTouchEnd={onTouchEnd}
               >
