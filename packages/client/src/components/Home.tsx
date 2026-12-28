@@ -59,14 +59,14 @@ export default function Home() {
       <div className="fixed top-4 right-36 z-40 flex items-center gap-2">
         <button
           onClick={() => setShowRules(true)}
-          className="p-2 rounded-lg bg-[#21262d] border border-[#30363d] text-[#8b949e] hover:text-white hover:bg-[#30363d] transition-all"
+          className="p-2 rounded-lg bg-[var(--surface)] border border-[var(--surface-hover)] text-[var(--fg-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-all"
           title="Rulebook"
         >
           <BookOpen size={16} />
         </button>
         <button
           onClick={handleSoundToggle}
-          className="p-2 rounded-lg bg-[#21262d] border border-[#30363d] text-[#8b949e] hover:text-white hover:bg-[#30363d] transition-all"
+          className="p-2 rounded-lg bg-[var(--surface)] border border-[var(--surface-hover)] text-[var(--fg-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)] transition-all"
           title="Sound"
         >
           {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
