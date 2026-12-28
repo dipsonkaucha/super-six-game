@@ -15,12 +15,109 @@
     --text-dim: #4b5563;
     --cyan: #00e5ff;
     --cyan-glow: rgba(0, 229, 255, .35);
+    --surface: #21262d;
+    --surface-hover: #30363d;
+    --fg-muted: #8b949e;
+    --suit-spade: #00e5ff;
+    --suit-heart: #ff2b55;
+    --suit-club: #00e5ff;
+    --suit-diamond: #ff2b55;
+    --suit-glow-cyan: rgba(0, 229, 255, 0.4);
+    --suit-glow-crimson: rgba(255, 43, 85, 0.4);
+    --mode-glow-standard: rgba(248, 250, 252, 0.35);
+    --mode-glow-quick: rgba(0, 255, 163, 0.35);
+    --mode-accent-quick: #00ffa3;
+    --mint: #00ffa3;
+    --crimson: #ff2b55;
+    --gold: #ffb020;
+    --glass-muted: #263042;
+    --rgb-void: 4 6 8;
+    --rgb-ink: 13 17 23;
+    --rgb-glass: 22 27 34;
+    --rgb-glass-muted: 38 48 66;
+    --rgb-cyan: 0 229 255;
+    --rgb-crimson: 255 43 85;
+    --rgb-mint: 0 255 163;
+    --rgb-gold: 255 176 32;
+    --rgb-muted: 107 114 128;
+    --rgb-primary: 248 250 252;
+    --card-face: #f6f9fc;
+    --card-red: #ff2b55;
+    --card-blue: #0891b2;
+    --card-edge: rgba(255, 255, 255, 0.10);
+    --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    --card-back-1: var(--glass);
+    --card-back-2: var(--ink);
+    --card-back-accent: var(--cyan);
+    --color-felt: #0d3a46;
+    --color-felt-dark: #041419;
+    --felt-inset: inset 0 0 40px rgba(0, 0, 0, 0.6);
     --glow-sm: 0 0 8px -2px;
     --glow-md: 0 0 20px -5px;
     --radius-md: 10px;
     --radius-lg: 14px;
+    --radius-full: 9999px;
     --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  }
+
+  html[data-theme='light'] {
+    --void: #eef2f6;
+    --ink: #ffffff;
+    --glass: #f1f5f9;
+    --glass-hover: #e8eef4;
+    --border-dim: #e2e8f0;
+    --border-active: #cbd5e1;
+    --text-primary: #0f172a;
+    --text-muted: #475569;
+    --text-dim: #94a3b8;
+    --cyan: #0891b2;
+    --cyan-glow: rgba(8, 145, 178, .28);
+    --surface: #ffffff;
+    --surface-hover: #f1f5f9;
+    --fg-muted: #64748b;
+    --suit-spade: #0e7490;
+    --suit-heart: #e11d48;
+    --suit-club: #0e7490;
+    --suit-diamond: #e11d48;
+    --suit-glow-cyan: rgba(8, 145, 178, 0.2);
+    --suit-glow-crimson: rgba(225, 29, 72, 0.18);
+    --mode-glow-standard: rgba(8, 145, 178, 0.35);
+    --mode-glow-quick: rgba(0, 150, 100, 0.35);
+    --mode-accent-quick: #059669;
+    --mint: #059669;
+    --crimson: #e11d48;
+    --gold: #b45309;
+    --glass-muted: #dbe3ec;
+    --rgb-void: 238 242 246;
+    --rgb-ink: 255 255 255;
+    --rgb-glass: 241 245 249;
+    --rgb-glass-muted: 219 227 236;
+    --rgb-cyan: 8 145 178;
+    --rgb-crimson: 225 29 72;
+    --rgb-mint: 5 150 105;
+    --rgb-gold: 180 83 9;
+    --rgb-muted: 71 85 105;
+    --rgb-primary: 15 23 42;
+    --card-face: #ffffff;
+    --card-red: #e11d48;
+    --card-blue: #0891b2;
+    --card-edge: rgba(15, 23, 42, 0.12);
+    --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+    --card-back-1: #dbe3ec;
+    --card-back-2: #f8fafc;
+    --card-back-accent: #0891b2;
+    --color-felt: #9cc4d1;
+    --color-felt-dark: #6f9dae;
+    --felt-inset: inset 0 0 40px rgba(15, 23, 42, 0.14);
+  }
+
+  html[data-theme='light'],
+  html[data-theme='light'] body,
+  html[data-theme='light'] #root {
+    background-image: radial-gradient(ellipse 80% 60% at 50% 20%, #ffffff 0%, transparent 70%),
+                      radial-gradient(circle at 80% 80%, rgba(8,145,178,.05) 0%, transparent 50%),
+                      radial-gradient(circle at 20% 80%, rgba(225,29,72,.04) 0%, transparent 50%);
   }
 
   html, body, #root {
@@ -179,6 +276,103 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+
+  /* ── Playing card ────────────────────────────────────────────── */
+  /* Base sizing is driven by font-size so the em-based parts below
+     scale cleanly between normal (56×80) and small (40×58). */
+  .card {
+    position: relative;
+    box-sizing: border-box;
+    font-size: 15px;
+    border-radius: var(--radius-md);
+    background: var(--card-face);
+    border: 1px solid var(--card-edge);
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    user-select: none;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+
+  .card--sm {
+    font-size: 11px;
+    border-radius: 7px;
+  }
+
+  /* Face-down back */
+  .card--back {
+    background: linear-gradient(135deg, var(--card-back-1) 0%, var(--card-back-2) 100%);
+  }
+
+  .card__back-inner {
+    position: absolute;
+    inset: 12%;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--card-back-accent) 45%, transparent);
+    background:
+      repeating-linear-gradient(45deg,
+        color-mix(in srgb, var(--card-back-accent) 10%, transparent) 0 3px,
+        transparent 3px 8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card__back-logo {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 0.8em;
+    letter-spacing: .06em;
+    color: var(--card-back-accent);
+    text-shadow: 0 0 8px color-mix(in srgb, var(--card-back-accent) 55%, transparent);
+  }
+
+  /* Face-up: colour driven by the suit's --card-fg */
+  .card--red  { --card-fg: var(--card-red); }
+  .card--blue { --card-fg: var(--card-blue); }
+  .card-face  { color: var(--card-fg, var(--text-primary)); }
+
+  .card__corner {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    font-family: var(--font-mono);
+  }
+
+  .card__corner--tl { top: 8%; left: 10%; }
+  .card__corner--br { bottom: 8%; right: 10%; transform: rotate(180deg); }
+
+  .card__rank {
+    font-weight: 800;
+    font-size: 0.72em;
+    letter-spacing: -0.02em;
+  }
+
+  .card__suit {
+    font-size: 0.62em;
+    margin-top: 1px;
+  }
+
+  .card__center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card__suit--center {
+    font-size: 1.7em;
+    opacity: .92;
+  }
+
+  /* Selected: lift + accent ring */
+  .card--selected {
+    transform: translateY(-4px);
+    border-color: var(--cyan);
+    box-shadow: var(--card-shadow), 0 0 0 2px var(--cyan), var(--glow-md) var(--cyan-glow);
   }
 }
 
