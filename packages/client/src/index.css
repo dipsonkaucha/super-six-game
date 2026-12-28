@@ -332,7 +332,28 @@
   .card--blue { --card-fg: var(--card-blue); }
   .card-face  { color: var(--card-fg, var(--text-primary)); }
 
-  .card__corner {
+  /* Face-up artwork: a real <img> fills the card */
+  .card__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Missing-asset text fallback (geometry mirrors the old pips) */
+  .card__fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card__fallback-corner {
     position: absolute;
     display: flex;
     flex-direction: column;
@@ -353,14 +374,6 @@
   .card__suit {
     font-size: 0.62em;
     margin-top: 1px;
-  }
-
-  .card__center {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .card__suit--center {
