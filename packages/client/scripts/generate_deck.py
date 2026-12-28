@@ -4,25 +4,31 @@
 Layout on disk (matches CardView.tsx):
     public/assets/cards/{hearts,diamonds,clubs,spades}/{A,2..10,J,Q,K}.png
 
-Court cards (J/Q/K) are drawn as a framed pip with the letter monogram --
-not hand-drawn portraits. Ace uses one large centered pip. Number cards
-use the classic two-column pip arrangement.
+Court cards (J/Q/K) are drawn as a framed suit -- not hand-drawn portraits.
+Ace uses one large centered pip. Number cards use the classic two-column pip
+arrangement. Pips and corner symbols are drawn as geometric shapes (rhombus
+diamonds, lobe-and-point hearts, shouldered spades, three-lobed clubs), not
+font glyphs, so they read as real playing cards. Everything is rendered at
+3x and downscaled with Lanczos for crisp edges.
 """
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "assets" / "cards"
 
-# --- geometry (card pixel size) ---
+# --- geometry (card pixel size, logical) ---
 W, H = 300, 420
-SUIT_SIZE = 78          # big corner / centered symbol
-RANK_SIZE = 64          # corner rank
-CORNERS = 22           # offset of corner rank/suit from the edge
+RANK_SIZE = 64        # big reference for corner rank scaling
+CORNERS = 22          # offset of corner index from the edge
+SCALE = 3             # supersample factor
 
 RED = (214, 40, 40, 255)
 BLACK = (33, 33, 40, 255)
 
-SUIT_CHAR = {"hearts": "♥", "diamonds": "♦", "clubs": "♣", "spades": "♠"}
+PIPS = 48            # number-card pip size (logical)
+CORNER_SUIT = 30     # corner index suit size (logical)
+CORNER_RANK = 46     # corner index rank font (logical)
+
 
 def font(sz):
     for f in ["Arial Bold.ttf", "Arial Unicode.ttf", "Arial.ttf"]:
@@ -32,18 +38,88 @@ def font(sz):
             pass
     return ImageFont.load_default()
 
-def text_size(draw, text, f):
-    bb = draw.textbbox((0, 0), text, font=f)
-    return bb[2] - bb[0], bb[3] - bb[1]
 
-def rounded_card(draw):
-    r = 26
-    draw.rounded_rectangle([0, 0, W - 1, H - 1], radius=r, fill=(255, 255, 255, 255))
-    draw.rounded_rectangle([0, 0, W - 1, H - 1], radius=r, outline=(210, 214, 220, 255), width=2)
+def sf(px):
+    return font(px * SCALE)
 
-# Explicit, reliable per-rank layouts (x as fraction of W, y as fraction of H, flipped bool)
-# Two columns at 0.34 / 0.66. Center column for 2,3,7.
-def rank_pips(n, suit):
+
+# --- geometric suit shapes (drawn in pixel space) ---
+def _diamond(d, cx, cy, px, color):
+    hw = px * 0.40
+    hv = px * 0.52
+    d.polygon([(cx, cy - hv), (cx + hw, cy), (cx, cy + hv), (cx - hw, cy)], fill=color)
+
+
+def _heart(d, cx, cy, px, color):
+    w, h = px * 0.92, px * 1.0
+    top = cy - h / 2
+    r = w / 4
+    lc, rc = cx - w / 4, cx + w / 4
+    d.ellipse([lc - r, top, lc + r, top + 2 * r], fill=color)
+    d.ellipse([rc - r, top, rc + r, top + 2 * r], fill=color)
+    xL, xR = lc - r, rc + r
+    d.polygon([(xL, top + r * 1.1), (xR, top + r * 1.1), (cx, cy + h / 2)], fill=color)
+
+
+def _spade(d, cx, cy, px, color):
+    hw = 0.40 * px          # half width at the shoulders
+    r = 0.16 * px          # shoulder lobe radius
+    top_y = cy - 0.50 * px
+    sh_y = cy - 0.04 * px   # shoulder center height
+    bot_y = cy + 0.40 * px
+    bridge = sh_y + r * 0.3
+    # pointed top down to the shoulders
+    d.polygon([(cx, top_y), (cx - hw, bridge), (cx + hw, bridge)], fill=color)
+    # two rounded shoulders
+    d.ellipse([cx - hw, sh_y - r, cx - hw + 2 * r, sh_y + r], fill=color)
+    d.ellipse([cx + hw - 2 * r, sh_y - r, cx + hw, sh_y + r], fill=color)
+    # pointed bottom
+    d.polygon([(cx - hw, bridge), (cx + hw, bridge), (cx, bot_y)], fill=color)
+    # stem
+    sw = 0.08 * px
+    d.polygon([(cx - sw, bot_y - r * 0.6), (cx + sw, bot_y - r * 0.6),
+               (cx + sw * 1.8, cy + 0.52 * px), (cx - sw * 1.8, cy + 0.52 * px)], fill=color)
+
+
+def _club(d, cx, cy, px, color):
+    r = px * 0.34
+    d.ellipse([cx - r, cy - 0.30 * px - r, cx + r, cy - 0.30 * px + r], fill=color)
+    lo = cy + 0.18 * px
+    lx, rx = cx - 0.30 * px, cx + 0.30 * px
+    d.ellipse([lx - r, lo - r, lx + r, lo + r], fill=color)
+    d.ellipse([rx - r, lo - r, rx + r, lo + r], fill=color)
+    sw = px * 0.10
+    st = cy + 0.30 * px
+    d.polygon([(cx - sw, st), (cx + sw, st),
+               (cx + sw * 2.2, cy + 0.52 * px), (cx - sw * 2.2, cy + 0.52 * px)], fill=color)
+
+
+SHAPES = {"hearts": _heart, "diamonds": _diamond, "spades": _spade, "clubs": _club}
+
+
+def paste_suit(canvas, suit, cx, cy, px, color, flip=False):
+    """Alpha-composite a suit shape centered at logical (cx, cy), logical height px."""
+    S = SCALE
+    m = int(px * 0.22) + 6
+    box = int(px * S) + 2 * m * S
+    tile = Image.new("RGBA", (box, box), (0, 0, 0, 0))
+    SHAPES[suit](ImageDraw.Draw(tile), box / 2, box / 2, px * S, color)
+    if flip:
+        tile = tile.rotate(180)
+    canvas.alpha_composite(tile, (int(cx * S - box / 2), int(cy * S - box / 2)))
+
+
+# --- card pieces ---
+def rounded_card(d):
+    S = SCALE
+    r = 26 * S
+    d.rounded_rectangle([0, 0, W * S - 1, H * S - 1], radius=r, fill=(255, 255, 255, 255))
+    d.rounded_rectangle([0, 0, W * S - 1, H * S - 1], radius=r, outline=(210, 214, 220, 255), width=2 * S)
+
+
+# Classic two-column pip layouts. Coordinates are (fx, fy, flipped) with L/R at
+# 0.34/0.66 and center column at 0.5. The 10 gets 4-per-column + 2 center.
+def rank_pips(n):
     L, R, C = 0.34, 0.66, 0.5
     layouts = {
         2: [(C, .28, False), (C, .72, True)],
@@ -54,64 +130,57 @@ def rank_pips(n, suit):
         7: [(L, .26, False), (R, .26, False), (C, .39, False), (L, .52, False), (R, .52, False), (L, .74, True), (R, .74, True)],
         8: [(L, .24, False), (R, .24, False), (C, .38, False), (C, .62, True), (L, .5, False), (R, .5, False), (L, .76, True), (R, .76, True)],
         9: [(L, .24, False), (R, .24, False), (L, .40, False), (R, .40, False), (C, .5, False), (L, .60, True), (R, .60, True), (L, .76, True), (R, .76, True)],
-        10: [(L, .22, False), (R, .22, False), (L, .39, False), (R, .39, False), (C, .5, False), (L, .61, True), (R, .61, True), (L, .78, True), (R, .78, True)],
+        10: [(L, .22, False), (R, .22, False), (L, .39, False), (R, .39, False),
+              (L, .61, True), (R, .61, True), (L, .78, True), (R, .78, True),
+              (C, .30, False), (C, .70, True)],
     }
-    out = []
-    for fx, fy, flip in layouts[n]:
-        out.append((fx * W, fy * H, flip))
-    return out
+    return [(fx * W, fy * H, flip) for fx, fy, flip in layouts[n]]
 
-def draw_suit(draw, x, y, suit, color, frac=1.0, flip=False):
-    ch = SUIT_CHAR[suit]
-    f = font(int(SUIT_SIZE * frac))
-    # flipped pips keep upright orientation; subtle at card size, not worth a rotate
-    draw.text((x, y), ch, font=f, fill=color, anchor="mm")
 
-def corners(draw, rank, suit, color):
-    ch = SUIT_CHAR[suit]
-    fr = font(RANK_SIZE)
-    fs = font(int(SUIT_SIZE * 0.62))
-    # top-left
-    draw.text((CORNERS, CORNERS - 6), rank, font=fr, fill=color, anchor="lm")
-    tw, th = text_size(draw, ch, fs)
-    draw.text((CORNERS + 4, CORNERS + RANK_SIZE + 4), ch, font=fs, fill=color, anchor="lm")
-    # bottom-right (rotated look): mirror
-    draw.text((W - CORNERS, H - CORNERS + 6), rank, font=fr, fill=color, anchor="rm")
-    draw.text((W - CORNERS - 4, H - CORNERS - RANK_SIZE - 4), ch, font=fs, fill=color, anchor="rm")
+def corner_block(rank, suit, color):
+    """A small tile holding the corner rank index + suit, for the top-left.
+    The bottom-right corner reuses this tile rotated 180 degrees."""
+    S = SCALE
+    bw, bh = 64, 100
+    tile = Image.new("RGBA", (bw * S, bh * S), (0, 0, 0, 0))
+    td = ImageDraw.Draw(tile)
+    td.text((12 * S, 8 * S), rank, font=sf(CORNER_RANK), fill=color, anchor="la")
+    paste_suit(tile, suit, 30, 82, CORNER_SUIT, color, flip=False)
+    return tile
 
-def draw_face(draw, rank, suit, color):
-    ch = SUIT_CHAR[suit]
-    # outer frame (inset to clear the corner index)
-    draw.rounded_rectangle([70, 66, W - 70, H - 66], radius=18, outline=color, width=4)
-    # big suit pip centered
-    fs = font(150)
-    tw, th = text_size(draw, ch, fs)
-    draw.text((W / 2 - tw / 2, H / 2 - th / 2 - 10), ch, font=fs, fill=color, anchor="mm")
-    # monogram letters under the pip
-    fl = font(72)
-    draw.text((W / 2, H / 2 + 96), rank, font=fl, fill=color, anchor="mm")
+
+def corners(canvas, rank, suit, color):
+    block = corner_block(rank, suit, color)
+    S = SCALE
+    bw, bh = block.width, block.height
+    canvas.alpha_composite(block, (CORNERS * S, CORNERS * S))
+    canvas.alpha_composite(block.rotate(180),
+                           (W * S - CORNERS * S - bw, H * S - CORNERS * S - bh))
+
+
+def face(canvas, d, rank, suit, color):
+    S = SCALE
+    d.rounded_rectangle([70 * S, 66 * S, (W - 70) * S, (H - 66) * S],
+                        radius=18 * S, outline=color, width=4 * S)
+    paste_suit(canvas, suit, W / 2, H / 2, 150, color, flip=False)
+
 
 def make_card(rank, suit):
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    S = SCALE
+    img = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     rounded_card(d)
     color = RED if suit in ("hearts", "diamonds") else BLACK
     if rank == "A":
-        d.text((0, 0), "", font=font(1), fill=color)
-        big = font(230)
-        ch = SUIT_CHAR[suit]
-        tw, th = text_size(d, ch, big)
-        d.text((W / 2 - tw / 2, H / 2 - th / 2 - 6), ch, font=big, fill=color, anchor="mm")
-        corners(d, rank, suit, color)
+        paste_suit(img, suit, W / 2, H / 2, 200, color, flip=False)
     elif rank in ("J", "Q", "K"):
-        draw_face(d, rank, suit, color)
-        corners(d, rank, suit, color)
+        face(img, d, rank, suit, color)
     else:
-        n = int(rank)
-        for x, y, flip in rank_pips(n, suit):
-            draw_suit(d, x, y, suit, color, frac=0.5, flip=flip)
-        corners(d, rank, suit, color)
-    return img
+        for x, y, flip in rank_pips(int(rank)):
+            paste_suit(img, suit, x, y, PIPS, color, flip)
+    corners(img, rank, suit, color)
+    return img.resize((W, H), Image.LANCZOS)
+
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
@@ -119,12 +188,11 @@ def main():
     for suit in ["hearts", "diamonds", "clubs", "spades"]:
         (OUT / suit).mkdir(exist_ok=True)
         for rank in ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]:
-            img = make_card(rank, suit)
-            # flatten onto transparent bg, save as RGB png with white? Keep transparent corners.
             p = OUT / suit / f"{rank}.png"
-            img.save(p)
+            make_card(rank, suit).save(p)
             written.append(str(p.relative_to(OUT)))
     print(f"Wrote {len(written)} card PNGs to {OUT}")
+
 
 if __name__ == "__main__":
     main()
