@@ -81,8 +81,8 @@ def corners(draw, rank, suit, color):
 
 def draw_face(draw, rank, suit, color):
     ch = SUIT_CHAR[suit]
-    # outer frame
-    draw.rounded_rectangle([48, 40, W - 48, H - 40], radius=18, outline=color, width=4)
+    # outer frame (inset to clear the corner index)
+    draw.rounded_rectangle([70, 66, W - 70, H - 66], radius=18, outline=color, width=4)
     # big suit pip centered
     fs = font(150)
     tw, th = text_size(draw, ch, fs)
