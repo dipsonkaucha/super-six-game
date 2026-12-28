@@ -523,24 +523,6 @@
     gap: 0.2em;
   }
 
-  .card__neon-court {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.15em;
-    background: radial-gradient(circle at 50% 50%, rgba(0, 229, 255, 0.08) 0%, transparent 70%);
-  }
-
-  .card__neon-rank {
-    font-family: var(--font-mono);
-    font-weight: 800;
-    font-size: clamp(1rem, 2.5vw, 1.4rem);
-    text-shadow: 0 0 6px currentColor;
-  }
-
   .card__pixel-rank {
     font-family: var(--font-mono);
     font-weight: 800;
@@ -567,50 +549,6 @@
 
   [data-skin="pixel"] .card__pip--square {
     box-shadow: none;
-  }
-
-  /* Retro Pixel: crisp pixel art aesthetic with hard edges and chunky borders */
-  [data-skin="retro"] {
-    border-radius: 2px;
-    border: 2px solid color-mix(in srgb, currentColor 55%, transparent);
-    box-shadow: 4px 4px 0px color-mix(in srgb, currentColor 60%, transparent);
-  }
-
-  [data-skin="retro"] .card__corner {
-    font-family: var(--font-mono);
-    font-weight: 800;
-  }
-
-  [data-skin="retro"] .card__pip--square {
-    box-shadow: 1px 1px 0px color-mix(in srgb, currentColor 50%, transparent);
-  }
-
-  .card__pip--retro {
-    box-shadow: 1px 1px 0px color-mix(in srgb, currentColor 50%, transparent);
-  }
-
-  [data-skin="retro"] .card__pixel-court {
-    border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
-    border-radius: 3px;
-    background: color-mix(in srgb, currentColor 12%, transparent);
-  }
-
-  .card__retro-court {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.2em;
-    border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
-    border-radius: 3px;
-    background: color-mix(in srgb, currentColor 12%, transparent);
-  }
-
-  [data-skin="retro"] .card__pixel-suit {
-    font-family: var(--font-mono);
-    font-weight: 800;
   }
 
   .card--sm .card__rank { font-size: 0.5em; }

@@ -77,7 +77,7 @@ const PIXEL_BOX: Record<string, string> = {
 function Pips({ rank, skin, suitSymbol }: { rank: string; skin: CardSkinId; suitSymbol: string }) {
   const slots = SLOTS[rank] ?? [];
 
-  if (skin === 'pixel' || skin === 'retro') {
+  if (skin === 'pixel') {
     return (
       <div className="card__pips" aria-hidden="true">
         {slots.map(([x, y], i) => {
@@ -85,7 +85,7 @@ function Pips({ rank, skin, suitSymbol }: { rank: string; skin: CardSkinId; suit
           return (
             <span
               key={`${x}-${y}-${i}`}
-              className={`card__pip card__pip--square ${skin === 'retro' ? 'card__pip--retro' : ''}`}
+              className="card__pip card__pip--square"
               style={{ left: `${x}%`, top: `${y}%`, width: w, height: h }}
             />
           );
@@ -108,7 +108,7 @@ function Pips({ rank, skin, suitSymbol }: { rank: string; skin: CardSkinId; suit
 }
 
 function CourtArtSvg({ rank }: { rank: string }) {
-  // Simple pixel/neon styled SVG representations for King, Queen, Jack
+  // Simple pixel-styled SVG representations for King, Queen, Jack
   if (rank === 'K') {
     return (
       <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor" style={{ imageRendering: 'pixelated' }}>
@@ -144,19 +144,9 @@ function CourtArt({ rank, suitSymbol, skin }: { rank: string; suitSymbol: string
     );
   }
 
-  if (skin === 'pixel' || skin === 'retro') {
+  if (skin === 'pixel') {
     return (
-      <div className={`card__pixel-court ${skin === 'retro' ? 'card__retro-court' : ''}`}>
-        <CourtArtSvg rank={rank} />
-        <span className="card__pixel-suit">{suitSymbol}</span>
-      </div>
-    );
-  }
-
-  if (skin === 'neon') {
-    return (
-      <div className="card__neon-court">
-        <span className="card__neon-rank">{rank}</span>
+      <div className="card__pixel-court">
         <CourtArtSvg rank={rank} />
         <span className="card__pixel-suit">{suitSymbol}</span>
       </div>
@@ -197,15 +187,15 @@ function Center({ card, rank, suitSymbol, skin }: {
     return (
       <div className="card__center">
         <span
-          className={`card__pip ${skin === 'pixel' || skin === 'retro' ? 'card__pip--square' : ''} ${skin === 'retro' ? 'card__pip--retro' : ''}`}
+          className={`card__pip ${skin === 'pixel' ? 'card__pip--square' : ''}`}
           style={{
             left: '50%',
             top: '50%',
-            width: skin === 'vintage' ? '22%' : skin === 'pixel' || skin === 'retro' ? '26%' : '26%',
-            height: skin === 'pixel' || skin === 'retro' ? '26%' : '14%',
+            width: skin === 'vintage' ? '22%' : '26%',
+            height: skin === 'pixel' ? '26%' : '14%',
           }}
         >
-          {skin === 'pixel' || skin === 'retro' ? '' : suitSymbol}
+          {skin === 'pixel' ? '' : suitSymbol}
         </span>
       </div>
     );
