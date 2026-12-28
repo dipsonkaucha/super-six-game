@@ -612,10 +612,10 @@ function GameComponent() {
                 <div className={`
                   px-3 py-1.5 rounded-full flex items-center gap-2 border transition-all duration-200
                   ${isTurn
-                    ? 'bg-glass text-white border-cyan shadow-[0_0_15px_rgba(0,229,255,0.5)] ring-1 ring-cyan/40'
+                    ? 'bg-glass text-[var(--text-primary)] border-cyan shadow-[0_0_15px_rgba(0,229,255,0.35)] ring-1 ring-cyan/40'
                     : opp.isOut
                       ? 'bg-ink/70 text-muted border-glass-muted'
-                      : 'bg-ink/90 text-white border-glass-muted/80 shadow-md backdrop-blur-sm'
+                      : 'bg-ink/90 text-[var(--text-primary)] border-glass-muted/80 shadow-md backdrop-blur-sm'
                   }
                 `}>
                   <div className={`w-2 h-2 rounded-full ${isTurn ? 'bg-cyan animate-ping' : opp.isOut ? 'bg-muted' : 'bg-mint'}`} />
@@ -627,8 +627,8 @@ function GameComponent() {
                       #{opp.finishPosition}
                     </span>
                   ) : (
-                    <div className="flex items-center gap-1 bg-ink px-2 py-0.5 rounded-full border border-glass-muted text-[11px] font-bold text-white">
-                      <span className="text-[10px] text-muted">Cards</span>
+                    <div className="flex items-center gap-1 bg-glass px-2 py-0.5 rounded-full border border-glass-muted text-[11px] font-bold text-[var(--text-primary)]">
+                      <span className="text-[10px] text-[var(--fg-muted)]">Cards</span>
                       <span>{opp.cardCount}</span>
                     </div>
                   )}
