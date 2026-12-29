@@ -24,7 +24,7 @@ export interface CardProps {
  * Expected layout: {base}/{hearts|diamonds|clubs|spades}/{A,2..10,J,Q,K}.png
  */
 const CARD_ASSETS_BASE: string =
-  (import.meta.env.VITE_CARD_ASSETS_BASE as string | undefined) || '/assets/cards/';
+  (import.meta.env.VITE_CARD_ASSETS_BASE as string | undefined) || '/assets/skins/pixelatedCard/';
 
 const RANK_DISPLAY: Record<string, string> = {
   '3': '3', '4': '4', '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',

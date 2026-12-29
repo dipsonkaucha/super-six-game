@@ -32,7 +32,7 @@ class GameErrorBoundary extends Component<{ children: ReactNode; fallback?: Reac
         return this.props.fallback;
       }
       return (
-        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-void">
+        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-void/60">
           <div className="panel border border-glass-muted rounded-xl p-6 max-w-md text-center">
             <div className="w-12 h-12 rounded-full bg-crimson/20 border border-crimson/40 flex items-center justify-center mx-auto mb-4">
               <span className="text-xl font-bold text-crimson">!</span>
@@ -579,12 +579,12 @@ function GameComponent() {
         onDragOver={onTableDragOver}
         onDrop={onTableDrop}
         style={{
-          background: 'radial-gradient(ellipse at center, var(--color-felt) 0%, var(--color-felt-dark) 100%)',
+          background: 'radial-gradient(ellipse at center, #102027 0%, #050c10 100%)',
           boxShadow: 'var(--felt-inset)',
         }}
       >
         {/* Leave Room Button */}
-        <button onClick={handleLeave} className="absolute top-3 left-3 z-50 px-2 py-1 bg-void/40 hover:bg-void/60 rounded-lg text-muted transition text-xs font-medium" title="Leave Game">
+        <button onClick={handleLeave} className="absolute top-3 left-3 z-50 px-2 py-1 bg-void/40 hover:bg-void/60 rounded-lg text-muted transition text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cyan" title="Leave Game">
           Leave
         </button>
 
@@ -623,7 +623,7 @@ function GameComponent() {
                   <span className="font-semibold text-xs truncate max-w-[85px] tracking-tight">{opp.name}</span>
 
                   {opp.isOut ? (
-                    <span className="text-[10px] text-gold font-bold px-1.5 py-0.5 rounded bg-gold/10 border border-gold/20">
+                    <span className="text-[10px] text-crimson font-bold px-1.5 py-0.5 rounded bg-crimson/10 border border-crimson/20">
                       #{opp.finishPosition}
                     </span>
                   ) : (
@@ -652,7 +652,7 @@ function GameComponent() {
         {/* ═══ CENTER PILE ═══ */}
         <div className="absolute inset-0 flex items-center justify-center z-0 pointer-events-none">
           {gameState.roundPlays.length === 0 ? (
-            <div className="text-mint/30 font-bold tracking-widest uppercase text-sm border-2 border-dashed border-mint/20 rounded-2xl px-8 py-6">
+            <div className="text-cyan/30 font-bold tracking-widest uppercase text-sm border-2 border-dashed border-cyan/20 rounded-2xl px-8 py-6">
               {isPlaying && myTurn ? 'Your lead!' : 'Table Empty'}
             </div>
           ) : (
@@ -680,7 +680,7 @@ function GameComponent() {
                   }}>
                     {!isPacking && (
                       <div className={`absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                        isLast ? 'text-gold bg-void/80' : 'text-mint/50'
+                        isLast ? 'text-crimson bg-void/80' : 'text-mint/50'
                       }`}>
                         {rpPlayer?.name}
                       </div>
@@ -715,7 +715,7 @@ function GameComponent() {
         {/* "Your Turn" indicator */}
         {myTurn && isPlaying && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-            <div className="flex items-center gap-2 bg-ink/90 border border-cyan/60 backdrop-blur-md px-4 py-1.5 rounded-full shadow-[0_4px_20px_rgba(0,229,255,0.35)]">
+            <div className="flex items-center gap-2 bg-ink/90 border border-cyan/60 backdrop-blur-md px-4 py-1.5 rounded-full shadow-[0_4px_20px_rgba(0,229,255,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cyan">
               <span className="w-2 h-2 rounded-full bg-cyan animate-ping" />
               <span className="text-xs font-bold text-white tracking-wide uppercase">Your Turn</span>
             </div>
@@ -854,7 +854,7 @@ function GameComponent() {
             <span key={i} className="text-muted whitespace-nowrap flex-shrink-0">
               {e.type === 'play' && <span className="text-mint">PLAY</span>}
               {e.type === 'skip' && <span className="text-muted">SKIP</span>}
-              {e.type === 'player_out' && <span className="text-gold">OUT</span>}
+              {e.type === 'player_out' && <span className="text-crimson">OUT</span>}
               {e.type === 'round_end' && <span className="text-cyan">ROUND</span>}
               {' '}{e.message}
             </span>
@@ -915,7 +915,7 @@ function GameComponent() {
 
         {/* Validation error */}
         {validationError && selectedIds.size > 0 && myTurn && (
-          <div className="mb-2 flex items-center gap-1.5 text-gold text-[11px] panel border border-gold/30 bg-gold/10 px-2.5 py-1 rounded">
+          <div className="mb-2 flex items-center gap-1.5 text-crimson text-[11px] panel border border-crimson/30 bg-crimson/10 px-2.5 py-1 rounded">
             <span className="text-[10px] font-bold">!</span> {validationError}
           </div>
         )}
