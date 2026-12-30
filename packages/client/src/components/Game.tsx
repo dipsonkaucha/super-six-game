@@ -786,7 +786,7 @@ function GameComponent() {
                       className="absolute animate-card-reveal"
                       style={{ '--deal-tx': '0px', '--deal-ty': '220px', '--deal-rot': '0deg' } as any}
                     >
-                      <CardView card={{ id: 'd-me', rank: '3', suit: 'spades', rankIndex: 0 }} />
+                      <CardView card={{ id: 'd-me', rank: '3', suit: 'spades', rankIndex: 0 }} faceDown />
                     </div>
                   )}
                 </>

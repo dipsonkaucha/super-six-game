@@ -206,7 +206,7 @@ export class Room {
 
   public startGame() {
     if (this.players.length < 2 || this.players.length > 6) throw new Error("Need 2-6 players");
-    
+
     const initPlayers: PlayerInit[] = this.players.map((p, i) => ({
       id: p.id, name: p.name, isBot: p.isBot, botDifficulty: p.botDifficulty, seatIndex: i
     }));
