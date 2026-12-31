@@ -1,4 +1,5 @@
 import type { Card, ValidPlay, SetPlay, SuperSixPlay, BotContext, BotMove, BotDifficulty, RoundPlay } from '@super6/shared';
+import { SUPER_SIX_SEQUENCES } from '@super6/shared';
 import { findValidPlays } from './validation.js';
 
 /** Bot personality types */
@@ -8,23 +9,20 @@ export type BotPersonality = 'aggressive' | 'defensive' | 'balanced' | 'opportun
 export interface BotMemory {
   /** Cards seen played this game (rankIndex -> count) */
   playedCards: Map<number, number>;
-  /** Opponent tendencies: playerId -> { avgPlaySize, superSixFreq, skipRate, leadRankPref } */
+  /** Opponent tendencies: playerId -> { avgPlaySize, superSixFreq } */
   opponentModels: Map<string, OpponentModel>;
-  /** Super Six sequences seen this game */
-  superSixesSeen: number[];
   /** Round number when memory was last updated */
   lastRound: number;
+  /** How many roundPlays entries have been processed in the current round */
+  processedPlays: number;
 }
 
 export interface OpponentModel {
   totalPlays: number;
   totalCardsPlayed: number;
   superSixCount: number;
-  skipCount: number;
-  leadRanks: number[];
   avgPlaySize: number;
   superSixFrequency: number;
-  skipRate: number;
 }
 
 /**
@@ -55,8 +53,8 @@ export function createBotMemory(): BotMemory {
   return {
     playedCards: new Map(),
     opponentModels: new Map(),
-    superSixesSeen: [],
     lastRound: 0,
+    processedPlays: 0,
   };
 }
 
@@ -90,30 +88,36 @@ function groupByRank(hand: Card[]): Map<number, Card[]> {
 }
 function pick(play: ValidPlay): BotMove { return { action: 'play', cardIds: play.cards.map(c => c.id) }; }
 
-/** Update bot memory with observed round plays */
+/**
+ * Update bot memory with newly-observed round plays.
+ *
+ * Uses per-play incremental updates: on a new round the full roundPlays list
+ * is scanned (resetting processedPlays), and on subsequent calls within the
+ * same round only the plays appended since the last call are processed.
+ * This ensures every bot's play updates the count, not just the first bot
+ * per round.
+ */
 function updateMemory(memory: BotMemory, context: BotContext): void {
-  // Only update on new rounds
-  if (context.roundNumber === memory.lastRound) return;
-  memory.lastRound = context.roundNumber;
+  if (context.roundNumber !== memory.lastRound) {
+    memory.lastRound = context.roundNumber;
+    memory.processedPlays = 0;
+  }
 
-  for (const rp of context.roundPlays) {
-    const { play, playerId } = rp;
+  const start = memory.processedPlays;
+  const plays = context.roundPlays.slice(start);
+  memory.processedPlays = context.roundPlays.length;
 
-    // Track played cards for card counting
+  for (const { play, playerId } of plays) {
+    // Track played cards for card counting (each card counts as 1)
     for (const card of play.cards) {
       const count = memory.playedCards.get(card.rankIndex) || 0;
-      memory.playedCards.set(card.rankIndex, count + play.cards.length);
-    }
-
-    // Track Super Six sequences seen
-    if (play.type === 'super_six') {
-      memory.superSixesSeen.push((play as SuperSixPlay).strength);
+      memory.playedCards.set(card.rankIndex, count + 1);
     }
 
     // Update opponent model
     let model = memory.opponentModels.get(playerId);
     if (!model) {
-      model = { totalPlays: 0, totalCardsPlayed: 0, superSixCount: 0, skipCount: 0, leadRanks: [], avgPlaySize: 0, superSixFrequency: 0, skipRate: 0 };
+      model = { totalPlays: 0, totalCardsPlayed: 0, superSixCount: 0, avgPlaySize: 0, superSixFrequency: 0 };
       memory.opponentModels.set(playerId, model);
     }
     model.totalPlays++;
@@ -125,32 +129,30 @@ function updateMemory(memory: BotMemory, context: BotContext): void {
 }
 
 /** Estimate remaining cards of a rank in the game */
-function estimateRemainingRank(memory: BotMemory | undefined, rankIndex: number, numDecks: number = 2): number {
+function estimateRemainingRank(memory: BotMemory | undefined, rankIndex: number, numDecks: number): number {
   if (!memory) return numDecks * 4; // 4 suits per deck
   const played = memory.playedCards.get(rankIndex) || 0;
   return Math.max(0, numDecks * 4 - played);
 }
 
-/** Check if we have components for a Super Six */
-function hasSuperSixComponents(hand: Card[], memory?: BotMemory): { canMake: boolean; ranks: number[]; missing: number[] } {
+/**
+ * Check if we have component pairs for any Super Six sequence.
+ * Uses the canonical SUPER_SIX_SEQUENCES list from shared constants.
+ */
+function hasSuperSixComponents(hand: Card[]): { canMake: boolean; ranks: number[]; missing: number[] } {
   const g = groupByRank(hand);
   const pairs = Array.from(g.entries()).filter(([_, cards]) => cards.length >= 2).map(([ri]) => ri);
 
-  // Check all possible 3-consecutive combinations
-  const sequences = [
-    [0,1,2], [1,2,3], [2,3,4], [3,4,5], [4,5,6], [5,6,7], [6,7,8], [7,8,9], [8,9,10], [9,10,11],
-    [11,0,1], [10,11,0]  // wrap-around: A-2-3 and K-A-2
-  ];
-
-  for (const seq of sequences) {
-    const haveAll = seq.every(ri => pairs.includes(ri));
-    if (haveAll) return { canMake: true, ranks: seq, missing: [] };
+  for (const seq of SUPER_SIX_SEQUENCES) {
+    const seqRanks: number[] = [...seq.ranks];
+    const haveAll = seqRanks.every(ri => pairs.includes(ri));
+    if (haveAll) return { canMake: true, ranks: seqRanks, missing: [] };
 
     // Check if we're close (have 2 of 3 pairs)
-    const haveCount = seq.filter(ri => pairs.includes(ri)).length;
+    const haveCount = seqRanks.filter(ri => pairs.includes(ri)).length;
     if (haveCount === 2) {
-      const missing = seq.filter(ri => !pairs.includes(ri));
-      return { canMake: false, ranks: seq, missing };
+      const missing = seqRanks.filter(ri => !pairs.includes(ri));
+      return { canMake: false, ranks: seqRanks, missing };
     }
   }
   return { canMake: false, ranks: [], missing: [] };
@@ -183,8 +185,8 @@ function mediumMove(hand: Card[], tablePlay: ValidPlay | null, valid: ValidPlay[
     // Lead with lowest-rank full group, but consider personality
     const ranks = Array.from(g.entries()).sort((a, b) => a[0] - b[0]);
     for (const [ri, cards] of ranks) {
-      // Aggressive: lead with higher cards when hand is small
-      if (personality === 'aggressive' && hand.length <= 6 && ri >= 8) continue;
+      // Aggressive: lead with higher cards when hand is small (skip low ranks)
+      if (personality === 'aggressive' && hand.length <= 6 && ri < 8) continue;
       // Super Six hunter: preserve pairs for Super Six
       if (personality === 'super_six_hunter' && sx.length && cards.length === 2 && sx.some(x => x.ranks.includes(ri))) continue;
       return pick({ type: 'set', cards, rankIndex: ri, count: cards.length });
@@ -212,7 +214,7 @@ function hardMove(hand: Card[], tablePlay: ValidPlay | null, valid: ValidPlay[],
   const ss = sets(s), sx = sixes(s);
   const g = groupByRank(hand);
   const mo = minOppCards(ctx);
-  const superSixInfo = hasSuperSixComponents(hand, memory);
+  const superSixInfo = hasSuperSixComponents(hand);
 
   if (tablePlay === null) {
     // Smart leading: consider endgame, Super Six potential, opponent models
@@ -222,13 +224,10 @@ function hardMove(hand: Card[], tablePlay: ValidPlay | null, valid: ValidPlay[],
       // Skip A/2 when hand large and no opponent close
       if (hand.length > 6 && ri >= 11 && mo > 3) continue;
 
-      // Preserve Super Six components if we're close to making one
-      if (superSixInfo.canMake && cards.length === 2 && superSixInfo.missing.length > 0) {
-        if (superSixInfo.ranks.includes(ri)) continue;
-      }
-
       // If we have a Super Six ready, consider leading with it if hand is very small
-      if (superSixInfo.canMake && hand.length <= 6) {
+      // Guarded by sx.length: when canMake is true, findValidPlays always produces
+      // at least one Super Six, so sx[0] is safe.
+      if (superSixInfo.canMake && hand.length <= 6 && sx.length > 0) {
         return pick(sx[0]);
       }
 
@@ -276,9 +275,10 @@ function hardMove(hand: Card[], tablePlay: ValidPlay | null, valid: ValidPlay[],
       const weakRanks = new Set<number>();
       for (const model of oppModels.values()) {
         if (model.superSixFrequency > 0.3) {
-          // Opponent plays Super Six often - avoid giving them pairs
-          for (let i = 0; i <= 11; i++) {
-            const remaining = estimateRemainingRank(memory, i, 2);
+          // Opponent plays Super Six often - avoid giving them pairs.
+          // Loop covers all 13 rank indices (0-12); the 2 is index 12.
+          for (let i = 0; i <= 12; i++) {
+            const remaining = estimateRemainingRank(memory, i, ctx.numDecks);
             if (remaining <= 2) weakRanks.add(i);
           }
         }

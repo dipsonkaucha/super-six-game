@@ -101,6 +101,7 @@ export interface BotContext {
   }>;
   roundPlays: ReadonlyArray<RoundPlay>;
   roundNumber: number;
+  numDecks: number;
 }
 
 export type BotMove =

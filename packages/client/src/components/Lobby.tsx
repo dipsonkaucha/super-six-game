@@ -65,7 +65,7 @@ export default function Lobby() {
           <div className="flex items-center gap-2.5 flex-1 min-w-0">
             <button
               onClick={handleLeave}
-              className="btn btn-ghost px-2 py-1 rounded-lg shrink-0 text-xs font-medium"
+              className="btn btn--ghost px-2 py-1 rounded-lg shrink-0 text-xs font-medium"
               title="Leave Room"
             >
               Leave
@@ -134,7 +134,7 @@ export default function Lobby() {
                   {isHost && p.id !== playerId && (
                     <button
                       onClick={() => p.isBot ? removeBot(p.id) : kickPlayer(p.id)}
-                      className="btn btn-ghost p-1.5 rounded"
+                      className="btn btn--ghost p-1.5 rounded"
                       title="Remove"
                     >
                       <span className="font-bold">×</span>
@@ -283,7 +283,7 @@ export default function Lobby() {
           <button
             onClick={handleStartGame}
             disabled={!isHost || !canStart || isStarting}
-            className="btn btn-primary w-full py-3.5 rounded-xl text-sm font-black tracking-wider uppercase"
+            className="btn btn--primary w-full py-3.5 rounded-xl text-sm font-black tracking-wider uppercase"
           >
             {isHost
               ? canStart

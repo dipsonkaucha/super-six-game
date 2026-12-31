@@ -181,13 +181,25 @@ describe('game', () => {
       state.phase = 'game_over';
       state.loserId = 'p2'; // p2 index=1
 
-      const newState = startNewGame(state, makeRng(80));
-      expect(newState.dealerIndex).toBe(1);
-      expect(newState.leaderIndex).toBe(2);
-      expect(newState.roundNumber).toBe(1);
-      expect(newState.phase).toBe('playing');
-      const total = newState.players.reduce((s, p) => s + p.hand.length, 0);
+      const result = startNewGame(state, makeRng(80));
+      expect(result.state.dealerIndex).toBe(1);
+      expect(result.state.leaderIndex).toBe(2);
+      expect(result.state.roundNumber).toBe(1);
+      expect(result.state.phase).toBe('playing');
+      const total = result.state.players.reduce((s, p) => s + p.hand.length, 0);
       expect(total).toBe(104);
+    });
+
+    it('returns GameResult with a new_game event', () => {
+      let state = createGame(players, { numDecks: 2, turnTimerSeconds: null, gameMode: 'standard' }, makeRng(70));
+      state.phase = 'game_over';
+      state.loserId = 'p2';
+
+      const result = startNewGame(state, makeRng(80));
+      expect(result).toHaveProperty('state');
+      expect(result).toHaveProperty('events');
+      expect(result.events).toHaveLength(1);
+      expect(result.events[0].type).toBe('new_game');
     });
   });
 });

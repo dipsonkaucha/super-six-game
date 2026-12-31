@@ -28,6 +28,7 @@ export class Room {
   public gameState: GameState | null = null;
   
   private turnTimer: NodeJS.Timeout | null = null;
+  private dealDelayTimer: NodeJS.Timeout | null = null;
   public timerDeadline: number | null = null;
   private io: Server;
 
@@ -215,7 +216,8 @@ export class Room {
     this.broadcastRoomState();
     this.broadcastGameState();
     // Allow client shuffling and dealing animation to complete before bots or timer begin
-    setTimeout(() => {
+    this.dealDelayTimer = setTimeout(() => {
+      this.dealDelayTimer = null;
       this.checkTurn();
     }, 2400);
   }
@@ -224,6 +226,10 @@ export class Room {
     if (this.turnTimer) {
       clearTimeout(this.turnTimer);
       this.turnTimer = null;
+    }
+    if (this.dealDelayTimer) {
+      clearTimeout(this.dealDelayTimer);
+      this.dealDelayTimer = null;
     }
     this.timerDeadline = null;
   }
@@ -270,11 +276,13 @@ export class Room {
 
   public handleNextGame() {
     if (!this.gameState || this.gameState.phase !== 'game_over') return;
-    this.gameState = startNewGame(this.gameState);
+    const result = startNewGame(this.gameState);
+    this.gameState = result.state;
     this.clearTimer();
-    this.broadcastEvents([{ type: 'new_game', message: 'A new game has started!' }]);
+    this.broadcastEvents(result.events);
     this.broadcastGameState();
-    setTimeout(() => {
+    this.dealDelayTimer = setTimeout(() => {
+      this.dealDelayTimer = null;
       this.checkTurn();
     }, 2400);
   }
@@ -319,7 +327,8 @@ export class Room {
             id: p.id, cardCount: p.hand.length, isOut: p.isOut, finishPosition: p.finishPosition
           })),
           roundPlays: this.gameState.roundPlays,
-          roundNumber: this.gameState.roundNumber
+          roundNumber: this.gameState.roundNumber,
+          numDecks: this.gameState.config.numDecks,
         };
         const move = chooseMove(
           curPlayer.hand, this.gameState.lastPlay, ctx,
@@ -373,7 +382,8 @@ export class Room {
         valid.sort((a, b) => {
           if (a.type !== b.type) return a.type === 'set' ? -1 : 1;
           if (a.type === 'set' && b.type === 'set') return a.count - b.count || a.rankIndex - b.rankIndex;
-          return (a as any).strength - (b as any).strength;
+          if (a.type === 'super_six' && b.type === 'super_six') return a.strength - b.strength;
+          return 0;
         });
         this.handlePlay(playerId, valid[0].cards.map(c => c.id));
       }

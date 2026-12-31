@@ -31,7 +31,7 @@ class ErrorBoundary extends React.Component<
               {String(this.state.error.stack || this.state.error)}
             </pre>
             <button
-              className="btn btn-primary mt-6 flex items-center gap-2 mx-auto"
+              className="btn btn--primary mt-6 flex items-center gap-2 mx-auto"
               onClick={() => {
                 this.setState({ error: null });
                 window.location.reload();

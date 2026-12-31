@@ -60,12 +60,14 @@ function advanceTurn(s: GameState): GameEvent[] {
     }
 
     const p = s.players[idx];
-    if (findValidPlays(p.hand, s.lastPlay).length === 0) {
+    // Humans never auto-skip; they click Skip to keep their hand secret.
+    // Bots still auto-skip when they have no valid play.
+    if (p.isBot && findValidPlays(p.hand, s.lastPlay).length === 0) {
       s.skippedSinceLastPlay.push(p.id);
       events.push({ type: 'auto_skip', playerId: p.id, message: `${p.name}: no valid play — skipped` });
-      continue;                       // loop again for next player
+      continue;
     }
-    break;                            // this player can play
+    break;
   }
   return events;
 }
@@ -184,7 +186,7 @@ export function startNewRound(state: GameState): GameResult {
 }
 
 /** Start a fresh game after game_over. Loser deals; next player clockwise leads. */
-export function startNewGame(state: GameState, rng: () => number = Math.random): GameState {
+export function startNewGame(state: GameState, rng: () => number = Math.random): GameResult {
   if (state.phase !== 'game_over' || !state.loserId) throw new Error('Not in game_over');
   const loserIdx = state.players.findIndex(p => p.id === state.loserId);
   const n = state.players.length;
@@ -194,7 +196,7 @@ export function startNewGame(state: GameState, rng: () => number = Math.random):
   const deck = shuffleDeck(createDeck(state.config.numDecks), rng);
   const hands = dealCards(deck, n, leaderIdx);
 
-  return {
+  const s: GameState = {
     config: state.config,
     players: state.players.map((p, i) => ({
       id: p.id, name: p.name, hand: hands[i],
@@ -207,4 +209,6 @@ export function startNewGame(state: GameState, rng: () => number = Math.random):
     roundNumber: 1, phase: 'playing',
     loserId: null, dealerIndex: dealerIdx, leaderIndex: leaderIdx,
   };
+
+  return { state: s, events: [{ type: 'new_game', message: `New game started — ${s.players[s.leaderIndex].name} leads` }] };
 }

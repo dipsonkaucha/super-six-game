@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from 'react';
 import { io, Socket } from 'socket.io-client';
-import type { RoomStatePayload, MaskedGameState, GameEvent } from '@super6/shared';
+import type { RoomStatePayload, MaskedGameState, GameEvent, RejoinResponse } from '@super6/shared';
 
 const URL = import.meta.env.VITE_SOCKET_URL || window.location.origin;
 export const socket: Socket = io(URL, {
@@ -36,6 +36,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   // Use refs to avoid stale closures in socket handlers
   const sessionTokenRef = useRef(sessionToken);
   const roomStateRef = useRef(roomState);
+  const wasInRoomRef = useRef(false);
   sessionTokenRef.current = sessionToken;
   roomStateRef.current = roomState;
 
@@ -47,6 +48,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 
     socket.on('room_state', (payload: RoomStatePayload) => {
       setRoomState(payload);
+      wasInRoomRef.current = true;
     });
 
     socket.on('game_state', (payload: MaskedGameState) => {
@@ -66,6 +68,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         setRoomState(null);
         setGameState(null);
         setSessionToken(null);
+        wasInRoomRef.current = false;
         localStorage.removeItem('super6_sessionToken');
         localStorage.removeItem('super6_playerId');
         localStorage.removeItem('super6_lastRoom');
@@ -95,16 +98,17 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     if (!connected) return;
     const savedRoom = localStorage.getItem('super6_lastRoom');
     const savedToken = sessionTokenRef.current;
-    if (savedToken && savedRoom && !roomStateRef.current) {
-      socket.emit('rejoin', { roomCode: savedRoom, sessionToken: savedToken }, (res: any) => {
+    if (savedToken && savedRoom && wasInRoomRef.current) {
+      socket.emit('rejoin', { roomCode: savedRoom, sessionToken: savedToken }, (res: RejoinResponse) => {
         if (!res.success) {
           setSessionToken(null);
           setPlayerId(null);
+          wasInRoomRef.current = false;
           localStorage.removeItem('super6_sessionToken');
           localStorage.removeItem('super6_playerId');
           localStorage.removeItem('super6_lastRoom');
         } else {
-          setPlayerId(res.playerId);
+          setPlayerId(res.playerId ?? null);
         }
       });
     }
