@@ -47,7 +47,7 @@ function RankingItem({ rankNumber, title, badge, cards, description }: RankingIt
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 sm:justify-end flex-1 overflow-x-auto custom-scrollbar">
+      <div className="flex items-center gap-1.5 flex-1 overflow-x-auto custom-scrollbar">
         {cards.map(c => (
           <CardView key={c.id} card={c} small={false} />
         ))}
@@ -156,7 +156,7 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
 
           <button
             onClick={onClose}
-            className="btn btn-ghost p-2 rounded-xl"
+            className="btn btn--ghost p-2 rounded-xl"
             title="Close"
           >
             <span className="font-bold">×</span>
@@ -250,7 +250,7 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
                 <h4 className="font-medium text-sm text-white">Turn Flow &amp; Next Game</h4>
                 <ul className="space-y-1.5 text-muted">
                   <li>• Play proceeds clockwise. On your turn, play a beating card combination or Skip.</li>
-                  <li>• If you have no valid plays that can beat the table, the game will automatically skip your turn.</li>
+                  <li>• If you have no valid plays that can beat the table, click Skip to pass your turn.</li>
                   <li>• When all other players skip in succession, the table clears. The player who made the last play wins the round and leads the next round.</li>
                   <li>• When a game finishes, the loser deals next, and the player clockwise from the loser leads the first round.</li>
                 </ul>
@@ -279,7 +279,7 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
           </span>
           <button
             onClick={onClose}
-            className="btn btn-primary px-6 py-2.5 rounded-xl font-bold text-sm ml-auto"
+            className="btn btn--primary px-6 py-2.5 rounded-xl font-bold text-sm ml-auto"
           >
             Close Rulebook
           </button>

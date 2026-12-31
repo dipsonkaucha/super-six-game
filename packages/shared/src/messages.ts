@@ -50,7 +50,6 @@ export const ClientEvents = {
   play: PlayMsgSchema,
   skip: z.object({}),
   next_round: z.object({}),
-  leave: z.object({}),
   chat: z.object({ message: z.string().max(100) }),
 };
 
@@ -103,4 +102,20 @@ export interface MaskedGameState extends Omit<GameState, 'players'> {
 export interface ErrorPayload {
   code: string;
   message: string;
+}
+
+/** Typed acknowledgement for create_room and join_room (server → client). */
+export interface JoinResponse {
+  success: boolean;
+  roomCode?: string;
+  sessionToken?: string;
+  playerId?: string;
+  error?: string;
+}
+
+/** Typed acknowledgement for rejoin (server → client). */
+export interface RejoinResponse {
+  success: boolean;
+  playerId?: string;
+  error?: string;
 }

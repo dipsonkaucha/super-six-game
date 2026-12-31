@@ -43,7 +43,7 @@ class GameErrorBoundary extends Component<{ children: ReactNode; fallback?: Reac
             </p>
             <button
               onClick={() => this.setState({ hasError: false, error: null })}
-              className="btn btn-primary flex items-center gap-2 mx-auto"
+              className="btn btn--primary flex items-center gap-2 mx-auto"
             >
               <span className="font-bold">⇋</span> Try Again
             </button>
@@ -57,9 +57,9 @@ class GameErrorBoundary extends Component<{ children: ReactNode; fallback?: Reac
 
 /* ── helpers ──────────────────────────────────────────────── */
 
-function safeDescribePlay(play: any): string {
-  try { return describePlay(play as ValidPlay); }
-  catch { return play?.type === 'super_six' ? 'Super Six' : 'cards'; }
+function safeDescribePlay(play: ValidPlay): string {
+  try { return describePlay(play); }
+  catch { return play.type === 'super_six' ? 'Super Six' : 'cards'; }
 }
 
 /** Position opponents around the table poker-style */
@@ -165,6 +165,16 @@ function GameComponent() {
       playTimerWarning();
     }
   }, [gameState?.phase, myTurn, gameState?.roundPlays]);
+
+  // Wire countdown to timerDeadline from the server
+  useEffect(() => {
+    const deadline = gameState?.timerDeadline;
+    if (deadline == null) { setCountdown(null); return; }
+    const tick = () => setCountdown(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    tick();
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [gameState?.timerDeadline]);
 
   const [dealStage, setDealStage] = useState<'idle' | 'cutting' | 'riffle' | 'dealing' | 'flipping' | 'revealed'>('idle');
   const [dealtCardCount, setDealtCardCount] = useState<number>(0);
@@ -579,7 +589,7 @@ function GameComponent() {
         onDragOver={onTableDragOver}
         onDrop={onTableDrop}
         style={{
-          background: 'radial-gradient(ellipse at center, #102027 0%, #050c10 100%)',
+          background: 'radial-gradient(ellipse at center, var(--color-felt) 0%, var(--color-felt-dark) 100%)',
           boxShadow: 'var(--felt-inset)',
         }}
       >
@@ -652,7 +662,7 @@ function GameComponent() {
         {/* ═══ CENTER PILE ═══ */}
         <div className="absolute inset-0 flex items-center justify-center z-0 pointer-events-none">
           {gameState.roundPlays.length === 0 ? (
-            <div className="text-cyan/30 font-bold tracking-widest uppercase text-sm border-2 border-dashed border-cyan/20 rounded-2xl px-8 py-6">
+            <div className="text-cyan/60 font-bold tracking-widest uppercase text-sm border-2 border-dashed border-cyan/40 rounded-2xl px-8 py-6">
               {isPlaying && myTurn ? 'Your lead!' : 'Table Empty'}
             </div>
           ) : (
@@ -712,12 +722,24 @@ function GameComponent() {
           )}
         </div>
 
-        {/* "Your Turn" indicator */}
+        {/* "Your Turn" indicator with countdown */}
         {myTurn && isPlaying && (
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
             <div className="flex items-center gap-2 bg-ink/90 border border-cyan/60 backdrop-blur-md px-4 py-1.5 rounded-full shadow-[0_4px_20px_rgba(0,229,255,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cyan">
               <span className="w-2 h-2 rounded-full bg-cyan animate-ping" />
               <span className="text-xs font-bold text-white tracking-wide uppercase">Your Turn</span>
+              {countdown != null && countdown > 0 && (
+                <span className="text-xs font-bold text-cyan ml-1 tabular-nums">{countdown}s</span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Countdown for non-turn players (round_end / bot turn) */}
+        {countdown != null && countdown > 0 && !myTurn && !isPlaying && (
+          <div className="absolute top-4 right-4 z-20 pointer-events-none">
+            <div className="text-xs font-bold text-cyan bg-ink/80 border border-cyan/40 rounded-full px-3 py-1 tabular-nums">
+              {countdown}s
             </div>
           </div>
         )}
@@ -815,6 +837,10 @@ function GameComponent() {
                     : `${gameState.players[gameState.leaderIndex]?.name} starts the new round`}
                 </p>
               </div>
+              <button onClick={handleNextRound}
+                className="btn btn--primary py-2 px-5 rounded-lg text-sm">
+                Next Round
+              </button>
             </div>
           </div>
         )}
@@ -830,7 +856,7 @@ function GameComponent() {
                   const isLoser = id === gameState.loserId;
                   return (
                     <div key={id} className={`flex justify-between items-center text-sm ${isLoser ? 'text-crimson font-bold' : 'text-white'}`}>
-                      <span>{i === 0 ? '1st' : i === 1 ? '2nd' : i === 2 ? '3rd' : `${i + 1}.`} {p?.name}</span>
+                      <span>{`${i + 1}.`} {p?.name}</span>
                       {isLoser && <span className="bg-crimson/20 border border-crimson/30 px-2 py-0.5 rounded text-[10px] text-crimson font-bold">Loser</span>}
                     </div>
                   );
@@ -838,7 +864,7 @@ function GameComponent() {
               </div>
             </div>
             <button onClick={() => socket.emit('next_round')}
-              className="btn btn-primary py-2.5 px-6 rounded-lg">
+              className="btn btn--primary py-2.5 px-6 rounded-lg">
               Play Again
             </button>
           </div>
@@ -854,8 +880,12 @@ function GameComponent() {
             <span key={i} className="text-muted whitespace-nowrap flex-shrink-0">
               {e.type === 'play' && <span className="text-mint">PLAY</span>}
               {e.type === 'skip' && <span className="text-muted">SKIP</span>}
+              {e.type === 'auto_skip' && <span className="text-muted/70">AUTO</span>}
               {e.type === 'player_out' && <span className="text-crimson">OUT</span>}
               {e.type === 'round_end' && <span className="text-cyan">ROUND</span>}
+              {e.type === 'game_over' && <span className="text-crimson">OVER</span>}
+              {e.type === 'new_round' && <span className="text-cyan">NEW</span>}
+              {e.type === 'new_game' && <span className="text-mint">GAME</span>}
               {' '}{e.message}
             </span>
           ))
@@ -870,15 +900,15 @@ function GameComponent() {
             <span className="font-semibold text-white text-xs mr-1">Hand ({orderedHand.length})</span>
             <div className="flex items-center panel border border-glass-muted rounded p-0.5 gap-0.5">
               <button onClick={handleSortAsc} title="Sort: Low to High (3 → 2)"
-                className="btn btn-ghost px-1.5 py-0.5 text-[11px] font-medium flex items-center gap-1">
+                className="btn btn--ghost px-1.5 py-0.5 text-[11px] font-medium flex items-center gap-1">
                 Low
               </button>
               <button onClick={handleSortDesc} title="Sort: High to Low (2 → 3)"
-                className="btn btn-ghost px-1.5 py-0.5 text-[11px] font-medium flex items-center gap-1">
+                className="btn btn--ghost px-1.5 py-0.5 text-[11px] font-medium flex items-center gap-1">
                 High
               </button>
               <button onClick={handleGroupRanks} title="Group Pairs & Multiples together"
-                className="btn btn-ghost px-1.5 py-0.5 text-[11px] font-medium flex items-center gap-1">
+                className="btn btn--ghost px-1.5 py-0.5 text-[11px] font-medium flex items-center gap-1">
                 Pairs
               </button>
             </div>
@@ -886,11 +916,11 @@ function GameComponent() {
             {selectedIds.size > 0 && (
               <div className="flex items-center panel border border-glass-muted rounded p-0.5 gap-0.5">
                 <button onClick={() => moveSelectedCards('left')} title="Move selected card(s) left"
-                  className="btn btn-ghost px-1.5 py-0.5 text-[11px] font-medium flex items-center gap-0.5">
+                  className="btn btn--ghost px-1.5 py-0.5 text-[11px] font-medium flex items-center gap-0.5">
                   Left
                 </button>
                 <button onClick={() => moveSelectedCards('right')} title="Move selected card(s) right"
-                  className="btn btn-ghost px-1.5 py-0.5 text-[11px] font-medium flex items-center gap-0.5">
+                  className="btn btn--ghost px-1.5 py-0.5 text-[11px] font-medium flex items-center gap-0.5">
                   Right
                 </button>
               </div>
@@ -899,15 +929,15 @@ function GameComponent() {
 
           <div className="flex items-center gap-1.5">
             <button onClick={() => setSelectedIds(new Set())} disabled={selectedIds.size === 0}
-              className="btn btn-ghost px-2.5 py-1 text-xs font-medium disabled:opacity-30">
+              className="btn btn--ghost px-2.5 py-1 text-xs font-medium disabled:opacity-30">
               Clear
             </button>
             <button onClick={handleSkip} disabled={!myTurn || !isPlaying || gameState.lastPlay === null}
-              className="btn btn-ghost px-3 py-1 text-xs font-semibold flex items-center gap-1 disabled:opacity-30">
+              className="btn btn--ghost px-3 py-1 text-xs font-semibold flex items-center gap-1 disabled:opacity-30">
               Skip
             </button>
             <button onClick={() => handlePlay()} disabled={!myTurn || !isPlaying || !canPlaySelected}
-              className="btn btn-primary px-5 py-1 text-xs font-semibold flex items-center gap-1 disabled:opacity-30">
+              className="btn btn--primary px-5 py-1 text-xs font-semibold flex items-center gap-1 disabled:opacity-30">
               Play
             </button>
           </div>
@@ -948,7 +978,7 @@ function GameComponent() {
                   dealStage === 'dealing' ? 'animate-hand-in' : ''
                 } ${dealStage === 'flipping' ? 'animate-hand-flip' : ''} ${
                   isDragSource ? 'opacity-30 scale-95' : 'opacity-100'
-                } ${isValidPlayCard ? 'ring-3 ring-primary ring-offset-void opacity-100' : ''}`}
+                } ${isValidPlayCard ? 'ring-2 ring-primary ring-offset-void opacity-100' : ''}`}
                 style={{ '--flip-i': di } as React.CSSProperties}
                 draggable={dealStage === 'revealed'}
                 onDragStart={onDragStart(hi)}

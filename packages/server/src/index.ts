@@ -368,10 +368,10 @@ io.on('connection', (socket: Socket) => {
     if (!checkRateLimit(socket.id)) return;
     if (!currentRoomCode) return;
     const room = rooms.get(currentRoomCode);
-    if (room && room.gameState) {
-      if (room.gameState.phase === 'round_end') room.handleNextRound();
-      else if (room.gameState.phase === 'game_over') room.handleNextGame();
-    }
+    const player = room?.getPlayerBySocket(socket.id);
+    if (!room || !player || !room.gameState) return;
+    if (room.gameState.phase === 'round_end') room.handleNextRound();
+    else if (room.gameState.phase === 'game_over') room.handleNextGame();
   });
 
   socket.on('chat', (payload) => {

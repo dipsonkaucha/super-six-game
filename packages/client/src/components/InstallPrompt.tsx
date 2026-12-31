@@ -87,13 +87,13 @@ export default function InstallPrompt({ onDismiss }: InstallPromptProps) {
         <div className="mt-4 flex gap-3">
           <button
             onClick={handleDismiss}
-            className="btn btn-ghost flex-1 py-2.5 text-sm font-medium"
+            className="btn btn--ghost flex-1 py-2.5 text-sm font-medium"
           >
             Later
           </button>
           <button
             onClick={handleInstall}
-            className="btn btn-primary flex-1 py-2.5 text-sm font-semibold"
+            className="btn btn--primary flex-1 py-2.5 text-sm font-semibold"
           >
             Install
           </button>

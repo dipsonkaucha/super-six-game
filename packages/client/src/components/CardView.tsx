@@ -24,7 +24,7 @@ export interface CardProps {
  * Expected layout: {base}/{hearts|diamonds|clubs|spades}/{A,2..10,J,Q,K}.png
  */
 const CARD_ASSETS_BASE: string =
-  (import.meta.env.VITE_CARD_ASSETS_BASE as string | undefined) || '/assets/skins/pixelatedCard/';
+  (import.meta.env.VITE_CARD_ASSETS_BASE as string | undefined) || '/assets/skins/modernSkin/';
 
 const RANK_DISPLAY: Record<string, string> = {
   '3': '3', '4': '4', '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
@@ -40,10 +40,10 @@ const SUIT_SYMBOL: Record<string, string> = {
 };
 
 const SUIT_CLASS: Record<string, string> = {
-  hearts: 'card--red suit-hearts',
-  diamonds: 'card--red suit-diamonds',
-  clubs: 'card--blue suit-clubs',
-  spades: 'card--blue suit-spades',
+  hearts: 'card--red',
+  diamonds: 'card--red',
+  clubs: 'card--blue',
+  spades: 'card--blue',
 };
 
 export default function CardView({
@@ -55,11 +55,11 @@ export default function CardView({
 
   const rank = RANK_DISPLAY[card.rank] ?? card.rank;
   const suitSymbol = SUIT_SYMBOL[card.suit] ?? '♠';
-  const suitClass = SUIT_CLASS[card.suit] ?? 'card--blue suit-spades';
+  const suitClass = SUIT_CLASS[card.suit] ?? 'card--blue';
   const assetPath = `${CARD_ASSETS_BASE}${card.suit}/${card.rank}.png`;
 
-  const w = small ? 40 : 56;
-  const h = small ? 58 : 80;
+  const w = small ? 54 : 78;
+  const h = small ? 78 : 112;
 
   if (faceDown) {
     return (
@@ -68,9 +68,12 @@ export default function CardView({
         style={{ width: w, height: h, ...style }}
         {...rest}
       >
-        <div className="card__back-inner">
-          <span className="card__back-logo">S6</span>
-        </div>
+        <img
+          src={`${CARD_ASSETS_BASE}back.png`}
+          alt="Card back"
+          draggable={false}
+          className="card__art"
+        />
       </div>
     );
   }

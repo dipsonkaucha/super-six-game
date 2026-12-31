@@ -9,14 +9,13 @@ interface GameModeSelectorProps {
   disabled?: boolean;
 }
 
-const GAME_MODES: { value: GameMode; label: string; desc: string; icon: React.ReactNode; glowVar: string; accentVar: string }[] = [
+const GAME_MODES: { value: GameMode; label: string; desc: string; icon: React.ReactNode; glowVar: string }[] = [
   {
     value: 'standard',
     label: 'Standard',
     desc: 'Custom settings, your table',
     icon: <Gamepad2 size={20} />,
     glowVar: 'var(--mode-glow-standard)',
-    accentVar: 'var(--cyan)',
   },
   {
     value: 'quick_play',
@@ -24,7 +23,6 @@ const GAME_MODES: { value: GameMode; label: string; desc: string; icon: React.Re
     desc: 'Instant match, auto-filled bots',
     icon: <Zap size={20} />,
     glowVar: 'var(--mode-glow-quick)',
-    accentVar: 'var(--mode-accent-quick)',
   },
 ];
 
@@ -45,10 +43,13 @@ export default function GameModeSelector({ selectedMode, onModeChange, disabled 
               disabled={disabled}
               className={`relative group p-4 rounded-xl border-2 text-left transition-all duration-200 flex flex-col items-start gap-2 ${
                 isSel
-                  ? `bg-[var(--ink)] border-[var(--cyan)] shadow-[0_0_20px_-5px_${mode.glowVar}] text-[var(--text-primary)]`
-                  : `bg-[var(--glass)] border-[var(--border-dim)] text-[var(--fg-muted)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)] hover:shadow-[0_0_15px_-5px_${mode.glowVar}]`
+                  ? `bg-[var(--ink)] border-[var(--cyan)] shadow-[0_0_20px_-5px_var(--mode-glow)] text-[var(--text-primary)]`
+                  : `bg-[var(--glass)] border-[var(--border-dim)] text-[var(--fg-muted)] hover:border-[var(--border-active)] hover:text-[var(--text-primary)] hover:shadow-[0_0_15px_-5px_var(--mode-glow)]`
               } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-              style={{ minHeight: '96px', '--mode-accent': mode.accentVar } as React.CSSProperties}
+              style={{
+                minHeight: '96px',
+                '--mode-glow': mode.glowVar,
+              } as React.CSSProperties}
             >
               <div className="flex items-center gap-2">
                 <span className={isSel ? 'text-[var(--text-primary)]' : `text-[var(--fg-muted)]`}>

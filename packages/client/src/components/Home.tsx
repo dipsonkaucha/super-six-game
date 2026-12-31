@@ -4,6 +4,7 @@ import { isSoundEnabled, toggleSound } from '../utils/audio';
 import { Volume2, VolumeX, BookOpen } from 'lucide-react';
 import RulesModal from './RulesModal';
 import GameModeSelector from './GameModeSelector';
+import type { JoinResponse } from '@super6/shared';
 
 export default function Home() {
   const { socket, connected, setPlayerId, setSessionToken } = useSocket();
@@ -27,14 +28,16 @@ export default function Home() {
     if (!name.trim()) return;
     setLoading(true);
     localStorage.setItem('super6_name', name);
-    socket.emit('create_room', { name, gameMode }, (res: any) => {
+    socket.emit('create_room', { name, gameMode }, (res: JoinResponse) => {
       setLoading(false);
       if (res.success) {
-        setSessionToken(res.sessionToken);
-        setPlayerId(res.playerId);
-        localStorage.setItem('super6_lastRoom', res.roomCode);
-        window.history.replaceState(null, '', `?room=${res.roomCode}`);
-      } else { alert(res.error); }
+        setSessionToken(res.sessionToken ?? null);
+        setPlayerId(res.playerId ?? null);
+        if (res.roomCode) {
+          localStorage.setItem('super6_lastRoom', res.roomCode);
+          window.history.replaceState(null, '', `?room=${res.roomCode}`);
+        }
+      } else { alert(res.error ?? 'Unknown error'); }
     });
   };
 
@@ -42,14 +45,14 @@ export default function Home() {
     if (!name.trim() || roomCode.length !== 5) return;
     setLoading(true);
     localStorage.setItem('super6_name', name);
-    socket.emit('join_room', { name, roomCode: roomCode.toUpperCase() }, (res: any) => {
+    socket.emit('join_room', { name, roomCode: roomCode.toUpperCase() }, (res: JoinResponse) => {
       setLoading(false);
       if (res.success) {
-        setSessionToken(res.sessionToken);
-        setPlayerId(res.playerId);
+        setSessionToken(res.sessionToken ?? null);
+        setPlayerId(res.playerId ?? null);
         localStorage.setItem('super6_lastRoom', roomCode.toUpperCase());
         window.history.replaceState(null, '', `?room=${roomCode.toUpperCase()}`);
-      } else { alert(res.error); }
+      } else { alert(res.error ?? 'Unknown error'); }
     });
   };
 
